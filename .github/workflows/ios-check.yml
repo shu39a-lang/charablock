@@ -6,7 +6,7 @@ name: キャラブロック iOS 動作検査
 
 jobs:
   ios_check:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Download sources
         uses: actions/checkout@v4
