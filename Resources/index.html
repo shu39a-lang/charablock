@@ -499,7 +499,7 @@ function bindMute(){$('mu').onclick=()=>{mute=!mute;store('gattai_mute',mute?1:0
 const HOW='<ul class="how"><li><canvas data-v="1" data-s="76"></canvas>地上で同じ動物を3匹以上つなげて合体。タップすると空へ飛びます。</li><li><canvas data-v="2" data-s="76"></canvas>3つ飛ばすと塔の画面へ。同じ形のまま、揺れるブロックを落として積みます。</li><li><canvas data-v="3" data-s="76"></canvas>1000m上の天国まで、何分で着けるかに挑戦! 途中で「雲ジャンプ」と「ねこパチンコ」、最後に門番との勝負も出てきます。</li></ul>';
 // 始めの画面の絵。x,y は画面の大きさに合わせて決める
 const TILE=[['天','国','ま','で'],['の','ぼ','れ','!']],TC=['#ef4444','#ff9d1c','#ffc400','#22c55e','#06a9c9','#3b82f6','#a855f7','#ff5fa2'];
-let HOME=+(location.hash.match(/^#home(\d)/)||[0,1])[1];
+let HOME=+(location.hash.match(/^#home(\d)/)||[0,3])[1];
 function homeArt(k,w,h,t){const og=g;g=k;const u=Math.min(w/393,1.3),sea=h>760?1:h/800,X=w/2,bob=i=>Math.abs(Math.sin(t*3+i*1.1))*9*u,top=h*.108;
  const sky=(...c)=>{const q=k.createLinearGradient(0,0,0,h);c.forEach((v,i)=>q.addColorStop(i/(c.length-1),v));k.fillStyle=q;k.fillRect(0,0,w,h)};
  const rain=(x,y,R,b)=>['#ff5d5d','#ffa53d','#ffe14d','#4fd67f','#46a6ff','#a56bff'].forEach((c,i)=>{k.strokeStyle=c;k.lineWidth=b+1;k.beginPath();k.arc(x,y,R-i*b,Math.PI,0);k.stroke()});
@@ -518,6 +518,16 @@ function homeArt(k,w,h,t){const og=g;g=k;const u=Math.min(w/393,1.3),sea=h>760?1
   oval(k,X,h*.5,w*.41,w*.41,'#ffffff88');oval(k,X,h*.5,w*.345,w*.345,'#5ccdf2');for(let i=0;i<34;i++){k.save();k.translate(i*83%w,(i*127+t*38)%h);k.rotate(i+t*2);k.fillStyle=TC[i%8];k.fillRect(-5*u,-3*u,10*u,6*u);k.restore()}
   k.fillStyle='#35c3e8';k.beginPath();k.moveTo(0,h*.69);for(let i=1;i<=8;i++)k.quadraticCurveTo((i-.5)*w/8,h*(i%2?.665:.705),i*w/8,h*.685);k.lineTo(w,h);k.lineTo(0,h);k.fill();for(let i=0;i<40;i++)oval(k,(i%7)*w/6+(Math.floor(i/7)%2?w/12:0),h*.735+Math.floor(i/7)*h*.05,6*u,6*u,'#ffffff4d');
   [[1,.16,.42,54],[2,.84,.42,54],[3,.15,.59,62],[4,.85,.59,62]].forEach(([v,a,b,s],i)=>{const y=b*h-bob(i),q=s*u*sea;oval(k,a*w,y,q*.66,q*.66,'#fff');oval(k,a*w,y,q*.58,q*.58,COLORS[v]);face(k,v,a*w,y,q*.92,Math.sin(t*3+i)*.12)});hero(k,X,h*.515-bob(0),146*u*sea,Math.sin(t*2)*.05)}
+ else if(HOME===3){ // 天国への階段
+  sky('#2f8df0','#5fbcf7','#a9defc','#e8f8ff','#a5dcff','#4fb0f5','#2a86e6');const cy=h*.5;for(let i=0;i<16;i++){k.save();k.translate(X,cy-60*u);k.rotate(i*.3927+t*.04);k.fillStyle='#ffffff38';k.beginPath();k.moveTo(-6,0);k.lineTo(6,0);k.lineTo(90*u,-h);k.lineTo(-90*u,-h);k.fill();k.restore()}
+  rain(X,h*.56,w*.49,11*u);for(const[a,b,s]of[[.04,.4,1],[.97,.42,1.1],[.02,.68,1.3],[.98,.7,1.3]])cloud(a*w+Math.sin(t*.5+a*9)*8,b*h,s*u,'#ffffffe0');
+  gate(X,cy-4*u,.95*u,t);const N=9,Y=i=>h*.8-(h*.8-cy)*(1-Math.pow(1-i/N,1.55)),Wd=i=>mix(w*.47,48*u,1-Math.pow(1-i/N,1.55));
+  for(let i=N;i>=0;i--){const y=Y(i),up=i<N?Y(i+1):y-6*u,W2=Wd(i),wb=mix(W2,i<N?Wd(i+1):W2,.5),bk=y-(y-up)*.5,low=i?Y(i-1)-(Y(i-1)-y)*.5:h,v=i/N;let q=k.createLinearGradient(0,y,0,low);q.addColorStop(0,mixc('#c4e6fc','#1c6fcb',v));q.addColorStop(1,i?mixc('#a3d5f7','#0f56aa',v):'#4ea9ee');poly(k,q,X-W2,y,X+W2,y,X+W2,low,X-W2,low);q=k.createLinearGradient(0,bk,0,y);q.addColorStop(0,mixc('#c9e9fd','#4f9fe6',v));q.addColorStop(1,mixc('#e9f7ff','#86c4f5',v));poly(k,q,X-W2,y,X+W2,y,X+wb,bk,X-wb,bk);k.fillStyle='#ffffffd0';k.fillRect(X-W2,y-1.5,W2*2,3);for(const d of[-1,1])if((i+(d>0))%2)cloud(X+d*(W2+4*u),low,W2/150,'#fff')}
+  cloud(X-52*u,cy+2*u,.8*u,'#fff');cloud(X+52*u,cy+2*u,.8*u,'#fff');angel(X,cy+3*u,1.12*u,0,t);
+  [[2,-.3,1,50],[4,.3,1,50],[3,-.2,3.2,40],[1,.21,3.2,40]].reverse().forEach(([v,a,st,q],i)=>{const y=Y(st)-q*u*.45-bob(i+1)*.7;oval(k,X+a*w,Y(st),q*u*.4,q*u*.11,'#1c5fa844');oval(k,X+a*w,y+q*u*.06,q*u*.46,q*u*.43,'#1f6fc240');face(k,v,X+a*w,y,q*u,Math.sin(t*3+i)*.1)});
+  {const q=92*u,y=Y(1.3)-q*.42-bob(0);oval(k,X,Y(1.3)+2,q*.4,q*.1,'#1c5fa844');oval(k,X,y+q*.06,q*.45,q*.41,'#1f6fc240');hero(k,X,y,q,Math.sin(t*2)*.05)}
+  for(let i=0;i<26;i++){k.save();k.translate(i*83%w,(i*127+t*30)%(h*.8));k.rotate(i+t*2);k.fillStyle=TC[i%8];k.fillRect(-4*u,-2.5*u,8*u,5*u);k.restore()}
+  ball(w*.12,h*.44+Math.sin(t)*6,36*u*sea,'#ff5fa2',3);ball(w*.88,h*.44+Math.sin(t+2)*6,36*u*sea,'#ffc400',2)}
  else{ // 夕やけから天国へ
   sky('#ff8cc6','#ffc2dc','#9a6cf5','#4b4fd6','#2f9bf5','#8fe0ff','#8fe0ff','#8fe0ff');for(let i=0;i<34;i++){k.globalAlpha=.4+.6*Math.abs(Math.sin(t*2+i));star(i*79%w,h*(.33+i*37%100/100*.2),(i%4?3:7)*u,'#fff3a6')}k.globalAlpha=1;
   gate(w*.8,h*.45,.56*u,t);for(const[a,b,s]of[[.08,.45,1],[.3,.6,1.1],[.02,.62,1.2],[.97,.6,1.1]])cloud(a*w+Math.sin(t*.5+a*7)*7,b*h,s*u,'#ffffffe6');
