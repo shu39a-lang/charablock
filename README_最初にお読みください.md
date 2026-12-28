@@ -4,6 +4,7 @@
 - `Resources/index.html` を新しいゲームに作り替え。5つの画面（地上・塔・雲ジャンプ・ねこパチンコ・だるまさんがころんだ）を行き来して、1000m上の天国までの時間を競う。1.0のゲームは main の 0433bf8 に残っている
 - 文字は Mochiy Pop One（SIL Open Font License 1.1、`Resources/OFL.txt`）の使う字だけを index.html に埋め込み。文章に新しい漢字を足したら埋め込み直しが必要
 - 途中で閉じても続きから遊べる（端末内に保存）
+- メダルの時間は `MEDALS`、衣装の条件は `DRESS`。記念写真は `photo()` で作り、`share` で iPhone の共有画面へ渡す
 - 難しさの数字：`GOAL`（段数）、`toMini`（雲と風船）、`stepGate`（門番）
 
 ---

@@ -5,6 +5,7 @@
 「キャラブロック」はオフラインで遊べるiPhone向けゲームです。
 
 - ゲームの利用に際し、氏名、メールアドレス、位置情報、連絡先、写真などの個人情報を収集しません。
+- 塔の記念写真は、「保存する・送る」を押したときだけ、選んだ保存先や相手に渡します。アプリが写真を見ることはありません。
 - 広告SDK、解析SDK、トラッキングSDKを組み込んでいません。
 - 最高記録、途中の進み具合などはお使いの端末内に保存され、ゲームの提供者に送信されません。
 - このバージョンはアカウント登録を必要としません。
@@ -16,4 +17,4 @@
 
 # Privacy policy (English)
 
-CharaBlock is an offline iPhone game. This version does not collect personal data or use analytics, advertising or tracking SDKs. Best times and game progress are stored locally on the device and are not sent to the developer. No registration is required. Changes will be reflected on this page. Please contact the developer through this repository's GitHub Issues.
+CharaBlock is an offline iPhone game. This version does not collect personal data or use analytics, advertising or tracking SDKs. Best times and game progress are stored locally on the device and are not sent to the developer. A picture of your tower is saved or sent only when you choose to share it; the app does not read your photo library. No registration is required. Changes will be reflected on this page. Please contact the developer through this repository's GitHub Issues.
