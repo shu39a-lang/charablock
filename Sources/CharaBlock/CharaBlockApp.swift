@@ -1,12 +1,10 @@
 import SwiftUI
-import AVFoundation
 
 @main
 struct CharaBlockApp: App {
     init() {
-        // マナーモードでも音が出るように「再生」カテゴリにする
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // ゲームの音・音楽・声を、iPhone側の1つの出口にまとめて鳴らす
+        SoundPlayer.shared.openSession()
     }
 
     @StateObject private var purchases = PurchaseStore.shared
@@ -17,7 +15,10 @@ struct CharaBlockApp: App {
                 .ignoresSafeArea()
                 .background(Color.black)
                 .preferredColorScheme(.dark)
-                .task { purchases.start() }
+                .task {
+                    purchases.start()
+                    SoundPlayer.shared.start()
+                }
                 .sheet(isPresented: $purchases.showPaywall, onDismiss: { purchases.paywallClosed() }) {
                     PaywallView().environmentObject(purchases)
                 }

@@ -15,6 +15,7 @@ struct GameWebView: UIViewRepresentable {
         controller.add(context.coordinator, name: "speak")
         controller.add(context.coordinator, name: "share")
         controller.add(context.coordinator, name: "plan")
+        controller.add(context.coordinator, name: "sound")
         if let state = Coordinator.planJSON() {
             controller.addUserScript(WKUserScript(source: "window.__plan=" + state,
                                                   injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -82,6 +83,10 @@ struct GameWebView: UIViewRepresentable {
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
+            if message.name == "sound" {
+                if let tone = message.body as? [String: Any] { SoundPlayer.shared.play(tone) }
+                return
+            }
             if message.name == "plan" {
                 plan(message.body as? String)
                 return
