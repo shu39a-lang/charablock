@@ -6,6 +6,7 @@
 
 - ゲームの利用に際し、氏名、メールアドレス、位置情報、連絡先、写真などの個人情報を収集しません。
 - 塔の記念写真は、「LINEで送る」「写真に保存」を押したときだけ、選んだ相手や「写真」に渡します。アプリが写真を見ることはありません。
+- 無料体験の開始と買い切りの購入は、AppleのApp Storeが処理します。アプリは、購入済みかどうかと無料体験の開始日だけを確認し、支払い情報は受け取りません。
 - 広告SDK、解析SDK、トラッキングSDKを組み込んでいません。
 - 最高記録、途中の進み具合などはお使いの端末内に保存され、ゲームの提供者に送信されません。
 - このバージョンはアカウント登録を必要としません。
@@ -17,4 +18,4 @@
 
 # Privacy policy (English)
 
-CharaBlock is an offline iPhone game. This version does not collect personal data or use analytics, advertising or tracking SDKs. Best times and game progress are stored locally on the device and are not sent to the developer. A picture of your tower is saved or sent only when you choose to share it; the app does not read your photo library. No registration is required. Changes will be reflected on this page. Please contact the developer through this repository's GitHub Issues.
+CharaBlock is an offline iPhone game. This version does not collect personal data or use analytics, advertising or tracking SDKs. Best times and game progress are stored locally on the device and are not sent to the developer. The free trial and the one-time purchase are handled by the App Store; the app only checks the purchase status and never receives payment details. A picture of your tower is saved or sent only when you choose to share it; the app does not read your photo library. No registration is required. Changes will be reflected on this page. Please contact the developer through this repository's GitHub Issues.

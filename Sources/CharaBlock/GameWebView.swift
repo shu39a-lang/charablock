@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import AVFoundation
+import Combine
 
 struct GameWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -13,6 +14,11 @@ struct GameWebView: UIViewRepresentable {
         let controller = WKUserContentController()
         controller.add(context.coordinator, name: "speak")
         controller.add(context.coordinator, name: "share")
+        controller.add(context.coordinator, name: "plan")
+        if let state = Coordinator.planJSON() {
+            controller.addUserScript(WKUserScript(source: "window.__plan=" + state,
+                                                  injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         config.userContentController = controller
 
         let web = WKWebView(frame: .zero, configuration: config)
@@ -24,6 +30,7 @@ struct GameWebView: UIViewRepresentable {
         web.scrollView.isScrollEnabled = false
 
         context.coordinator.web = web
+        context.coordinator.watchPlan()
 
         if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -37,9 +44,48 @@ struct GameWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKScriptMessageHandler {
         private let synth = AVSpeechSynthesizer()
         weak var web: WKWebView?
+        private var planWatch: AnyCancellable?
+
+        @MainActor static func planJSON() -> String? {
+            guard let data = try? JSONSerialization.data(withJSONObject: PurchaseStore.shared.pageState) else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
+
+        /// 無料体験・購入の状態が変わるたびに、ゲームの画面へ知らせる
+        @MainActor func watchPlan() {
+            planWatch = PurchaseStore.shared.objectWillChange
+                .merge(with: NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).map { _ in () })
+                .debounce(for: .milliseconds(50), scheduler: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    Task { @MainActor in self?.sendPlan() }
+                }
+        }
+
+        @MainActor private func sendPlan() {
+            guard let state = Self.planJSON() else { return }
+            web?.evaluateJavaScript("window.gamePlan&&window.gamePlan(" + state + ")", completionHandler: nil)
+        }
+
+        /// 使えるならすぐ続きへ。使えないなら料金の画面を出し、始めた・買ったあとに続ける
+        private func plan(_ action: String?) {
+            Task { @MainActor [weak self] in
+                if action == "open" {
+                    PurchaseStore.shared.openPaywall()
+                } else {
+                    PurchaseStore.shared.use {
+                        self?.sendPlan()
+                        self?.web?.evaluateJavaScript("window.gameResume()", completionHandler: nil)
+                    }
+                }
+            }
+        }
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
+            if message.name == "plan" {
+                plan(message.body as? String)
+                return
+            }
             if message.name == "share" {
                 share(message.body as? [String: Any])
                 return

@@ -5,6 +5,7 @@
 - 文字は Mochiy Pop One（SIL Open Font License 1.1、`Resources/OFL.txt`）の使う字だけを index.html に埋め込み。文章に新しい漢字を足したら埋め込み直しが必要
 - 途中で閉じても続きから遊べる（端末内に保存）
 - メダルの時間は `MEDALS`、衣装の条件は `DRESS`。記念写真は `photo()` で作り、`share` で iPhone の共有画面へ渡す
+- 料金：ダウンロード無料 → 3日間無料 → 380円の買い切り。App Store Connect の「非消耗型」2つ `com.shu39a.charablock.trial3`(0円) / `com.shu39a.charablock.unlock`(380円)。有料のころ(最初のビルド番号が100000未満)に買った人はそのまま遊べる。アプリ本体の値段は、審査に出す直前に0円へ変える
 - 難しさの数字：`GOAL`（段数）、`toMini`（雲と風船）、`stepGate`（門番）
 
 ---
