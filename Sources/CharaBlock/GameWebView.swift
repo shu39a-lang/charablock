@@ -57,17 +57,42 @@ struct GameWebView: UIViewRepresentable {
             synth.speak(utterance)
         }
 
-        // 塔の記念写真を、iPhone標準の「共有」で保存・送信する
+        // 塔の記念写真を、LINEへ送る・「写真」に保存する
         private func share(_ body: [String: Any]?) {
             guard let base64 = body?["img"] as? String,
                   let data = Data(base64Encoded: base64),
-                  let image = UIImage(data: data),
-                  let web = web,
-                  var top = web.window?.rootViewController else { return }
+                  let image = UIImage(data: data) else { return }
+            if body?["to"] as? String == "save" {
+                UIImageWriteToSavedPhotosAlbum(image, self, #selector(saved(_:error:context:)), nil)
+            } else {
+                sendToLine(image)
+            }
+        }
+
+        @objc private func saved(_ image: UIImage, error: Error?, context: UnsafeMutableRawPointer?) {
+            note(error == nil ? "saved" : "denied")
+        }
+
+        private func note(_ key: String) {
+            DispatchQueue.main.async { [weak self] in
+                self?.web?.evaluateJavaScript("window.nativeNote('" + key + "')", completionHandler: nil)
+            }
+        }
+
+        // LINEには、ほかのアプリから写真を直接渡す公式の入口がない。
+        // iPhone標準の共有画面から、ほかの標準の送り先を外して出す。
+        private func sendToLine(_ image: UIImage) {
+            guard let line = URL(string: "line://"), UIApplication.shared.canOpenURL(line) else {
+                note("noline")
+                return
+            }
+            guard let web = web, var top = web.window?.rootViewController else { return }
             while let next = top.presentedViewController { top = next }
             guard !(top is UIActivityViewController) else { return }
-            let sheet = UIActivityViewController(activityItems: [image, (body?["t"] as? String) ?? ""],
-                                                 applicationActivities: nil)
+            // 文章を一緒に渡すとLINEが候補に出ないことがあるため、写真だけを渡す
+            let sheet = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+            sheet.excludedActivityTypes = [.airDrop, .message, .mail, .copyToPasteboard, .saveToCameraRoll,
+                                           .print, .assignToContact, .addToReadingList, .markupAsPDF, .openInIBooks]
             sheet.popoverPresentationController?.sourceView = web
             sheet.popoverPresentationController?.sourceRect = CGRect(x: web.bounds.midX, y: web.bounds.midY, width: 1, height: 1)
             top.present(sheet, animated: true)
