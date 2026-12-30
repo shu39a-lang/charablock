@@ -1,0 +1,69 @@
+name: Matte
+options:
+  bundleIdPrefix: com.shu39a
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: 5.0
+    VERSIONING_SYSTEM: apple-generic
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "1.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+targets:
+  Matte:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/Matte
+      - Sources/Shared
+      - path: Resources/Assets.xcassets
+      - path: Resources/voice.mp3
+        buildPhase: resources
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - target: MatteWidget
+    info:
+      path: Generated/Matte-Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ja
+        CFBundleDisplayName: 払う前に待って
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSCameraUsageDescription: 家族の顔と声の動画をとるために使います。動画はiPhoneの外へ送りません。
+        NSMicrophoneUsageDescription: 家族の動画に声を入れるために使います。動画はiPhoneの外へ送りません。
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.shu39a.matte
+            CFBundleURLSchemes: [shu39amatte]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shu39a.matte
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme:
+      testTargets: []
+  MatteWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/MatteWidget
+      - Sources/Shared
+    info:
+      path: Generated/Widget-Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ja
+        CFBundleDisplayName: 払う前に待って
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shu39a.matte.widget
+        SKIP_INSTALL: YES

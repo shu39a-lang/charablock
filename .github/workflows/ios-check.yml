@@ -1,0 +1,48 @@
+name: 払う前に、待って iOS 動作検査
+"on":
+  push:
+    branches: ["feature/matte-**"]
+permissions:
+  contents: write
+jobs:
+  ios_check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Build Release and Debug for the simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodegen generate
+          for C in Release Debug; do
+            xcodebuild -project Matte.xcodeproj -scheme Matte -configuration $C -derivedDataPath dd \
+              -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tee $C.log | grep -E "error:|warning: .*Matte|BUILD" || true
+            grep -q "BUILD SUCCEEDED" $C.log
+          done
+      - name: Screenshots
+        run: |
+          mkdir shots
+          APP=dd/Build/Products/Debug-iphonesimulator/Matte.app
+          ls "$APP/PlugIns"
+          ID=com.shu39a.matte
+          for NAME in "iPhone 16e" "iPhone SE (3rd generation)"; do
+            U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')
+            [ -z "$U" ] && continue
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
+            xcrun simctl install "$U" "$APP"
+            N=$(echo "$NAME" | tr -d ' ()')
+            for M in first home ask ask2 stop call clear practice settings poster; do
+              xcrun simctl launch --terminate-running-process "$U" $ID -demo $M; sleep 7
+              xcrun simctl io "$U" screenshot "shots/${N}_$M.png"
+            done
+            xcrun simctl shutdown "$U"
+          done
+      - name: Put screenshots on the matte-shots branch
+        run: |
+          cd shots
+          git init -q -b matte-shots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots ${GITHUB_SHA::7}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64)" \
+            push -qf "https://github.com/${GITHUB_REPOSITORY}" matte-shots

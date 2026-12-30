@@ -1,0 +1,104 @@
+workflows:
+  matte-ios:
+    name: 払う前に、待って iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      app_store_connect: codemagic7
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.shu39a.ennichi # 既存の証明書を読み込むため。このアプリの分は scripts/signing.py が用意する
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "Matte.xcodeproj"
+        XCODE_SCHEME: "Matte"
+        BUNDLE_ID: "com.shu39a.matte"
+
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Generate Xcode project
+        script: |
+          cd "$CM_BUILD_DIR"
+          xcodegen generate
+          test -d "$CM_BUILD_DIR/$XCODE_PROJECT"
+
+      - name: Check bundled files
+        script: |
+          cd "$CM_BUILD_DIR"
+          test -s Resources/voice.mp3
+          test -s Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+      - name: Set automatic build number
+        script: |
+          cd "$CM_BUILD_DIR"
+          AUTO_BUILD_NUMBER=$((${PROJECT_BUILD_NUMBER:-1} + 100000))
+          echo "Matte build: $AUTO_BUILD_NUMBER"
+          agvtool new-version -all "$AUTO_BUILD_NUMBER"
+
+      - name: Register app and widget, prepare profiles
+        script: |
+          python3 "$CM_BUILD_DIR/scripts/signing.py"
+
+      - name: Apply App Store signing profiles
+        script: |
+          xcode-project use-profiles --project "$CM_BUILD_DIR/$XCODE_PROJECT"
+
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+
+      - name: Verify distribution signing
+        script: |
+          set -e
+          IPA_PATH="$(find "$CM_BUILD_DIR/build/ios/ipa" -maxdepth 1 -name "*.ipa" -print -quit)"
+          test -n "$IPA_PATH"
+          mkdir -p /tmp/matte-signature
+          unzip -q "$IPA_PATH" -d /tmp/matte-signature
+          APP_PATH="$(find /tmp/matte-signature/Payload -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+          codesign -dv --verbose=4 "$APP_PATH" 2>&1 | tee /tmp/matte-signature.txt
+          grep -Eq 'Authority=(Apple Distribution|iPhone Distribution)' /tmp/matte-signature.txt
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - /tmp/matte-signature.txt
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
+
+  matte-prepare:
+    name: 払う前に、待って 1回目だけの準備
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      app_store_connect: codemagic7
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.shu39a.ennichi # 既存の証明書を読み込むため。このアプリの分は scripts/signing.py が用意する
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "Matte.xcodeproj"
+        XCODE_SCHEME: "Matte"
+        BUNDLE_ID: "com.shu39a.matte"
+
+    scripts:
+      - name: Register app and widget, prepare profiles
+        script: |
+          python3 "$CM_BUILD_DIR/scripts/signing.py"
