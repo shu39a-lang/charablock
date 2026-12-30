@@ -18,6 +18,9 @@ final class CallWatch: NSObject, ObservableObject, CXCallObserverDelegate {
     }
 
     func refresh() {
+        #if DEBUG
+        if demoing { return }
+        #endif
         let now = observer.calls.contains { !$0.hasEnded }
         if active && !now { ours = false }
         if active != now { active = now }
@@ -40,6 +43,7 @@ final class CallWatch: NSObject, ObservableObject, CXCallObserverDelegate {
     }
 
     #if DEBUG
-    func demoCall() { active = true }
+    private var demoing = false
+    func demoCall() { demoing = true; active = true }
     #endif
 }

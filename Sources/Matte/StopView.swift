@@ -141,7 +141,7 @@ struct StopView: View {
                     .font(.system(size: 22, weight: .heavy))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !soft {
-                    Text(onPhone ? "切っても失礼ではありません" : "相手の電話は、切ったままにする")
+                    Text(onPhone ? "切っても失礼ではありません" : "相手との電話は、すぐ切る")
                         .font(.system(size: 21, weight: .black)).foregroundColor(.white)
                         .frame(maxWidth: .infinity).padding(12)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Color.ink))
@@ -191,7 +191,7 @@ struct StopView: View {
                 dial(m.digits, m.label)
                 if !router.practice { tried = true; next += 1 }
             } label: {
-                BigLabel(title: "\(m.label)に電話する", small: m.phone, fill: .signYellow, size: 30, height: 92)
+                BigLabel(title: "\(m.label)に電話する", small: m.phone, fill: soft ? .signRed : .signYellow, ink: soft ? .white : .ink, size: 30, height: 92)
             }
             ForEach(Array(list.enumerated()).filter { $0.offset != next % list.count }, id: \.offset) { i, o in
                 Button {
