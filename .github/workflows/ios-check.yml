@@ -1,0 +1,50 @@
+name: 真夜中の縁日 iOS 動作検査
+"on":
+  push:
+    branches: [main, "feature/**"]
+  workflow_dispatch:
+
+jobs:
+  ios_check:
+    runs-on: macos-15
+    steps:
+      - name: Download sources
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Check game JavaScript syntax
+        run: |
+          python3 - <<'PYCODE'
+          import pathlib, re
+          html = pathlib.Path('Resources/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)
+          assert scripts, 'Game JavaScript missing'
+          pathlib.Path('/tmp/ennichi-script.js').write_text('\n'.join(scripts))
+          PYCODE
+          node --check /tmp/ennichi-script.js
+
+      - name: Build iOS simulator app (unsigned)
+        run: |
+          xcodegen generate
+          xcodebuild -project Ennichi.xcodeproj \
+            -scheme Ennichi -configuration Release -derivedDataPath build \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Start the app and take pictures
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name 'Ennichi.app' | head -1)
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch "$ID" com.shu39a.ennichi
+          sleep 25; xcrun simctl io "$ID" screenshot shot1.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.shu39a.ennichi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: shot*.png
