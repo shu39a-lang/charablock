@@ -1,41 +1,38 @@
 import SwiftUI
 
-/// 料金の画面(四〜十の屋台を開く・購入を復元)
+/// 料金の画面(無料体験を始める・買い切りを購入する・購入を復元)
 struct PaywallView: View {
     @EnvironmentObject var purchases: PurchaseStore
     @Environment(\.dismiss) private var dismiss
 
     private static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     private static let privacyURL = URL(string: "https://github.com/shu39a-lang/charablock/blob/feature/ennichi-1.0/PRIVACY.md")!
-    private static let back = Color(red: 0x3a / 255.0, green: 0x08 / 255.0, blue: 0x12 / 255.0)
-    private static let paper = Color(red: 0xff / 255.0, green: 0xf3 / 255.0, blue: 0xdc / 255.0)
-    private static let ink = Color(red: 0x3a / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0)
-    private static let red = Color(red: 0xc8 / 255.0, green: 0x24 / 255.0, blue: 0x2c / 255.0)
-    private static let gold = Color(red: 0xff / 255.0, green: 0xd0 / 255.0, blue: 0x5e / 255.0)
+    private static let back = Color(red: 58.0 / 255, green: 8.0 / 255, blue: 18.0 / 255)
+    private static let panel = Color(red: 91.0 / 255, green: 18.0 / 255, blue: 30.0 / 255)
+    private static let ink = Color(red: 255.0 / 255, green: 243.0 / 255, blue: 220.0 / 255)
+    private static let gold = Color(red: 255.0 / 255, green: 208.0 / 255, blue: 94.0 / 255)
+    private static let copper = Color(red: 255.0 / 255, green: 208.0 / 255, blue: 94.0 / 255)
 
-    private let stalls = ["四　金魚の橋", "五　影ふみ鬼", "六　福笑い", "七　椅子取り",
-                          "八　射的の裏切り", "九　暗闇迷路", "十　大だるま落とし"]
+    private var title: String {
+        switch purchases.plan {
+        case .notStarted: return "\(PurchaseStore.trialDays)日間、無料で使えます"
+        case .trial(let n): return "無料体験中(あと\(n)日)"
+        case .expired: return "無料体験が終わりました"
+        case .unlocked: return "購入済みです"
+        }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(purchases.unlocked ? "購入済みです" : "四〜十の屋台を開く")
-                        .font(.system(size: 28, weight: .black))
+                    Text(title)
+                        .font(.system(size: 26, weight: .black))
                         .foregroundStyle(Self.gold)
-                    if !purchases.unlocked {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(stalls, id: \.self) { Text($0).font(.system(size: 17, weight: .bold)) }
-                            Divider().padding(.vertical, 4)
-                            Text("1回だけのお支払いで、ずっと遊べます。自動で続けて請求されることはありません。")
-                                .font(.system(size: 14, weight: .medium))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .foregroundStyle(Self.ink)
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Self.paper))
-                        buyButton
+                        .fixedSize(horizontal: false, vertical: true)
+                    if purchases.plan != .unlocked {
+                        terms
+                        buttons
                     }
                     if let m = purchases.message {
                         Text(m)
@@ -46,9 +43,8 @@ struct PaywallView: View {
                     Button { Task { await purchases.restore() } } label: {
                         Text("購入を復元")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Self.paper)
+                            .foregroundStyle(Self.ink)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(purchases.isBuying)
@@ -65,37 +61,81 @@ struct PaywallView: View {
             .navigationTitle("料金")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
             }
-            .task { if purchases.product == nil { await purchases.loadProducts() } }
+            .task {
+                if purchases.unlockProduct == nil || purchases.trialProduct == nil {
+                    await purchases.loadProducts()
+                }
+            }
         }
         .tint(Self.gold)
         .preferredColorScheme(.dark)
     }
 
-    @ViewBuilder
-    private var buyButton: some View {
-        if let price = purchases.priceText {
-            big(purchases.isBuying ? "手続き中…" : "\(price) で開く") { await purchases.buy() }
-        } else if purchases.isLoading || !purchases.productsTried {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 56)
-        } else {
-            Text("料金を読み込めませんでした。通信の状態を確かめてください。")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Self.paper)
-            big("もう一度読み込む") { await purchases.loadProducts() }
+    /// 始める前に、日数・終わると使えなくなる機能・そのあとの料金をはっきり書く(Appleの決まり)
+    private var terms: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if purchases.plan == .notStarted {
+                line("無料体験は、始めてから\(PurchaseStore.trialDays)日間です。十の屋台を、すべて遊べます。")
+            }
+            if let price = purchases.priceText {
+                line("続けて使うときの料金は \(price) です。1回だけのお支払いで、ずっと使えます。")
+            }
+            line("無料体験が終わっても、自動で請求されることはありません。")
+            line("無料体験のあと、購入するまでは、ゲームを遊べなくなります。得点、お面、賞状は残ります。")
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Self.panel))
     }
 
-    private func big(_ text: String, action: @escaping () async -> Void) -> some View {
+    private func line(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("・")
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Self.ink)
+    }
+
+    private func big(_ text: String, fill: Color, action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             Text(text)
-                .font(.system(size: 19, weight: .black))
-                .foregroundStyle(.white)
+                .font(.system(size: 18, weight: .black))
+                .foregroundStyle(fill == Self.copper ? Color.black : Self.ink)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Self.red))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
         }
         .buttonStyle(.plain)
         .disabled(purchases.isBuying)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        // 値段を読み込めるまでは、無料体験も始められないようにする(料金を見てから始めてもらうため)
+        if let price = purchases.priceText, purchases.trialProduct != nil || purchases.plan != .notStarted {
+            if purchases.plan == .notStarted {
+                big("\(PurchaseStore.trialDays)日間無料で始める", fill: Self.copper) { await purchases.startTrial() }
+                Text("次に App Store の確認画面が出ます。無料体験の料金は0円です。")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Self.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                big("いま購入する(\(price)・買い切り)", fill: Self.panel) { await purchases.buyUnlock() }
+            } else {
+                big("購入する(\(price)・買い切り)", fill: Self.copper) { await purchases.buyUnlock() }
+            }
+            if purchases.isBuying { ProgressView().frame(maxWidth: .infinity) }
+        } else if purchases.isLoading {
+            ProgressView("料金を読み込んでいます…").frame(maxWidth: .infinity)
+        } else {
+            Text("料金を読み込めませんでした。通信の状態を確かめてください。")
+                .font(.system(size: 14))
+                .foregroundStyle(Self.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            big("もう一度読み込む", fill: Self.panel) { await purchases.loadProducts() }
+        }
     }
 }
