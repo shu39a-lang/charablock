@@ -617,23 +617,24 @@ const S7={
   c.strokeStyle='rgba(70,20,12,.22)';c.lineWidth=2;for(let y=H*.215+26;y<H;y+=34){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
   for(const x of[30,W-30])stall(c,x,H*.25,.8,'#fff1dc','#d9281e');const y=this.cy();el(c,W/2,y,182,158,'rgba(70,14,16,.28)');el(c,W/2,y,176,152,'#b3322b');el(c,W/2,y,164,141,'#8d1f22');c.strokeStyle='#ffc247';c.lineWidth=3;c.beginPath();c.ellipse(W/2,y,170,146,0,0,TAU);c.stroke();string(c,H*.09,6,10)},
  cy(){return H*.6},
- init(){const a=left,to=a>5?5:Math.max(2,a-2),R=Math.max(1,Math.min(3,a-to)),seq=[];for(let i=1;i<=R;i++)seq.push(Math.round(lerp(a,to,i/R)));const p=[{me:1}];for(let i=1;i<a;i++)p.push({m:Math.random()*6|0,c:1+(Math.random()*7|0)});
-  const s={seq,rd:0,p,out:[],me:0,done:0,a:0};this.round(s);return s},
- round(s){const n=s.p.length,m=s.m=s.seq[s.rd];s.p.forEach((q,i)=>{q.a=i/n*TAU+Math.PI/2;q.sit=-1;q.go=-1;q.re=0});s.ch=Array.from({length:m},(_,i)=>{const a=i/m*TAU+.4;return{x:W/2+Math.cos(a)*(m>6?82:70),y:this.cy()+Math.sin(a)*(m>6?70:58),by:null}});s.ph='walk';s.u=0;s.end=rnd(3,6.500);s.fk=[];if(s.rd>0||Math.random()<.4)s.fk.push(rnd(1.400,s.end-1));if(s.rd>1)s.end=Math.max(s.end,4.500),s.fk=[rnd(1.200,1.900),rnd(3,s.end-.95)];s.fi=0;s.fs=0;s.st=0;s.say='';bgmOn=true;$('ht').textContent=s.seq.length-s.rd},
+ init(){const a=7,seq=[6,4,2];const p=[{me:1}];for(let i=1;i<a;i++)p.push({m:Math.random()*6|0,c:1+(Math.random()*7|0)});
+  const s={seq,rd:0,p,out:[],me:0,done:0,a:0,qk:0};this.round(s);return s},
+ round(s){const n=s.p.length,m=s.m=s.seq[s.rd];s.p.forEach((q,i)=>{q.a=i/n*TAU+Math.PI/2;q.sit=-1;q.go=-1;q.re=0});s.ch=Array.from({length:m},(_,i)=>{return{a:i/m*TAU+.4,by:null}});s.dir=Math.random()<.5?-1:1;this.turn(s,0);s.ph='walk';s.u=0;s.end=rnd(3+s.rd*1.3,5.5+s.rd*1.3);s.fk=[];{const n=s.rd+1,w=(s.end-1.9)/n;for(let i=0;i<n;i++)s.fk.push(1+w*i+rnd(.1,Math.max(.15,w-.95)))}s.fi=0;s.fs=0;s.st=0;s.say='';bgmOn=true;$('ht').textContent=s.seq.length-s.rd},
+ turn(s,v){for(const c of s.ch){c.a+=v*s.dir;c.x=W/2+Math.cos(c.a)*72;c.y=this.cy()+Math.sin(c.a)*60}},
  pos(s,q){return[W/2+Math.cos(q.a)*148,this.cy()+Math.sin(q.a)*124]},
  down(s){if(s.me||s.done)return;const q=s.p[0];if(s.ph==='walk'){if(s.st<=0){s.st=1;s.miss=(s.miss||0)+1;pop(q.x,q.y-84,'お手つき','#ffb1a3',24);noise(0,.12,.3,'lowpass',500)}return}
   if(s.ph!=='sit'||s.st>0||q.sit>=0)return;let b=50,k=-1;s.ch.forEach((c,i)=>{const d=Math.hypot(c.x-px,c.y-6-py);if(d<b){b=d;k=i}});if(k<0)return;if(s.ch[k].by){pop(s.ch[k].x,s.ch[k].y-60,'とられている','#ffb1a3',17);return}q.go=k;wood(.3)},
  step(s,dt){
   if(s.me){s.me+=dt;if(s.me>1.800)lose('座布団に、座れませんでした。');return}
   if(s.done){s.done+=dt;if(s.done>1.200)win(s.p.length,0);return}
-  s.u+=dt;s.st-=dt;const me=s.p[0];
+  s.u+=dt;s.st-=dt;const me=s.p[0];if(s.rd&&s.ph!=='end'){this.turn(s,dt*(s.ph==='walk'?[0,.5,.9]:[0,.25,.5])[s.rd]);for(const q of s.p)if(q.sit>=0){q.x=s.ch[q.sit].x;q.y=s.ch[q.sit].y}}
   if(s.ph==='walk'){const v=(1.100+.25*s.rd)*(1+.35*Math.sin(s.u*1.700));for(const q of s.p){q.a+=v*dt*.62;[q.x,q.y]=this.pos(s,q);q.wk=(q.wk||0)+dt*8}
    s.fs-=dt;if(s.fk[s.fi]&&s.u>s.fk[s.fi]){s.fi++;s.fs=.75;voice('nosit',1.100,1.200);taiko(.8)}
-   if(s.u>s.end){s.ph='sit';s.u=0;bgmOn=false;s.fs=0;taiko(1);voice('sit',1.150,1.500);const lo=[1.050,.95,.85][s.rd],hi=[1.900,1.700,1.550][s.rd];s.p.forEach((q,i)=>{if(i)q.re=rnd(lo,hi)})}}
+   if(s.u>s.end){s.ph='sit';s.u=0;bgmOn=false;s.fs=0;taiko(1);voice('sit',1.150,1.500);const lo=[.95,.9,.85][s.rd],hi=[1.750,1.600,1.550][s.rd];s.p.forEach((q,i)=>{if(i)q.re=rnd(lo,hi)})}}
   else if(s.ph==='sit'){
    for(const q of s.p){if(q.sit>=0)continue;if(q!==me&&s.u>q.re&&(q.go<0||s.ch[q.go].by)){let b=1e9;q.go=-1;s.ch.forEach((c,i)=>{if(!c.by){const d=Math.hypot(c.x-q.x,c.y-q.y);if(d<b){b=d;q.go=i}}})}
     if(q.go<0)continue;const c=s.ch[q.go];if(c.by){if(q===me){q.go=-1;pop(q.x,q.y-84,'とられた','#ffb1a3',22)}continue}
-    const dx=c.x-q.x,dy=c.y-q.y,d=Math.hypot(dx,dy),v=(q===me?470:290)*dt;q.wk+=dt*14;if(d<=v+3){q.x=c.x;q.y=c.y;q.sit=q.go;c.by=q;wood(.5,0,q===me?1.300:.9);if(q===me){pop(c.x,c.y-74,'座れた','#ffd23a',24);tone(880,0,.2,.2,'triangle')}}else{q.x+=dx/d*v;q.y+=dy/d*v}}
+    const dx=c.x-q.x,dy=c.y-q.y,d=Math.hypot(dx,dy),v=(q===me?470:300)*dt;q.wk+=dt*14;if(d<=v+3){q.x=c.x;q.y=c.y;q.sit=q.go;c.by=q;wood(.5,0,q===me?1.300:.9);if(q===me){s.qk+=c01((1.35-s.u)/.7);pop(c.x,c.y-74,'座れた','#ffd23a',24);tone(880,0,.2,.2,'triangle')}}else{q.x+=dx/d*v;q.y+=dy/d*v}}
    if(s.ch.every(c=>c.by)){s.ph='end';s.u=0}}
   else if(s.ph==='end'){if(s.u>.5&&!s.cut){s.cut=1;for(const q of s.p)if(q.sit<0){q.o=1;smoke(q.x,q.y-24,1.200);poof(.4);taiko(.8,0,.7)}if(me.o){s.me=.001;setLeft(Math.max(1,left-1));shake=.4;return}s.p=s.p.filter(q=>!q.o||(s.out.push(q),0));setLeft(s.p.length)}
    if(s.u>1.700){s.cut=0;s.rd++;if(s.rd>=s.seq.length)s.done=.001;else{s.out=[];this.round(s)}}}
@@ -810,7 +811,7 @@ const RULE=[
  ['光った金魚を、同じ順に押す。','手前の列から1匹ずつ押します。3回まちがえると、そこまでの得点になります。'],
  ['指をすべらせて、赤い鬼から逃げる。','白い着物があなたです。足元からのびる影を踏まれないように、40秒逃げます。'],
  ['顔をおぼえて、同じ顔を作る。','下の部品を、指で顔の上へ運びます。似ているほど、点が高くなります。'],
- ['「座れ」が出たら、座布団を押す。','「座るな」のときは、押しません。'],
+ ['「座れ」が出たら、座布団を押す。','「座るな」のときは、押しません。進むほど座布団がへり、動きだします。'],
  ['動く景品を、指で押して撃つ。','紫の「呪」は押しません。下から組む相手を1人選んで押すと、始まります。'],
  ['鈴を3つ拾ってから、出口へ行く。','指をすべらせた方へ歩きます。黄色い矢印が、次に行く所を教えます。鈴が3つないと、出口は開きません。'],
  ['塔がまっすぐになった時に、指で横にはらう。','だるま落としです。1段抜くたびに、閉じこめられた10人が元の姿に戻ります。10段ぜんぶ抜くと、みんながよみがえります。3回失敗すると終わりです。']];
@@ -911,7 +912,7 @@ const SCORE=[
  (s,ok)=>{const r=[0,4,9][s.rd]+s.cur;return ok?70+[0,8,18,30][s.hp]:r/15*68},
  (s,ok)=>ok?70+[0,6,16,30][s.hp]:s.el/40*65,
  (s,ok)=>s.sc.length?s.sc.reduce((a,b)=>a+b,0)/2:0,
- (s,ok)=>ok?100-Math.min(20,(s.miss||0)*7):25+45*s.rd/s.seq.length,
+ (s,ok)=>ok?80+20*s.qk/s.seq.length-Math.min(15,(s.miss||0)*5):20+48*s.rd/s.seq.length,
  (s,ok)=>{const o=s.bt?(s.ch?s.a:Math.floor(s.a/2)):s.a+s.b,n=s.bt?150:300;return ok?70+30*c01((o-n)/n):o/n*65},
  (s,ok)=>ok?70+[0,5,12,20][s.hp]+10*c01(s.t/50):s.n*18+8,
  (s,ok)=>ok?72+[0,4,9,16][s.hp]+s.pf*1.200:s.k/10*66];
