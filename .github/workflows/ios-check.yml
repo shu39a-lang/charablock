@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   ios_check:
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -26,7 +26,7 @@ jobs:
           APP=dd/Build/Products/Debug-iphonesimulator/Matte.app
           ls "$APP/PlugIns"
           ID=com.shu39a.matte
-          for NAME in "iPhone 17" "iPhone 16e"; do
+          for NAME in "iPhone 16e"; do
             U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')
             [ -z "$U" ] && continue
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
@@ -35,6 +35,10 @@ jobs:
             for M in first home ask ask2 stop call clear practice settings poster; do
               xcrun simctl launch --terminate-running-process "$U" $ID -demo $M; sleep 7
               xcrun simctl io "$U" screenshot "shots/${N}_$M.png"
+            done
+            for T in 1 3; do
+              xcrun simctl launch --terminate-running-process "$U" $ID -demo stop -video "$PWD/tests/video.mp4"; sleep $T
+              xcrun simctl io "$U" screenshot "shots/${N}_video$T.png"
             done
             xcrun simctl shutdown "$U"
           done

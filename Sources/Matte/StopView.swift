@@ -6,14 +6,14 @@ import SwiftUI
 @MainActor
 final class FacePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var talking = false
-    private(set) var player: AVPlayer?
+    /// 画面に出る前に用意する。あとから入れると、絵のままで声だけが流れてしまう
+    let player: AVPlayer?
     private var voice: AVAudioPlayer?
 
-    func load(_ video: URL?) {
-        guard player == nil, voice == nil else { return }
-        if let video {
-            player = AVPlayer(url: video)
-        } else if let u = Bundle.main.url(forResource: "voice", withExtension: "mp3") {
+    init(video: URL?) {
+        player = video.map { AVPlayer(url: $0) }
+        super.init()
+        if player == nil, let u = Bundle.main.url(forResource: "voice", withExtension: "mp3") {
             voice = try? AVAudioPlayer(contentsOf: u)
             voice?.delegate = self
         }
@@ -114,7 +114,7 @@ struct StopView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var family: Family
     @EnvironmentObject var call: CallWatch
-    @StateObject private var face = FacePlayer()
+    @StateObject private var face = FacePlayer(video: Family.shared.video)
     @State private var next = 0          // つぎに電話する人
     @State private var tried = false     // 1回はかけた
     @State private var paid = false
@@ -163,7 +163,6 @@ struct StopView: View {
         .foregroundColor(soft ? .ink : .white)
         .background((soft ? Color.signYellow : Color.signRed).ignoresSafeArea())
         .onAppear {
-            face.load(family.video)
             face.play()
             if !soft { UINotificationFeedbackGenerator().notificationOccurred(.error) }
         }

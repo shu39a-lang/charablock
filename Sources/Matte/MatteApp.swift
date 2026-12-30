@@ -98,6 +98,7 @@ struct MatteApp: App {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-demo"), a.count > i + 1 else { return }
         if a[i + 1] != "first" { family.demo() }
+        if let v = a.firstIndex(of: "-video"), a.count > v + 1 { try? family.setVideo(from: URL(fileURLWithPath: a[v + 1])) }
         switch a[i + 1] {
         case "ask": router.start()
         case "ask2": router.start(); router.question = 1
