@@ -4,6 +4,7 @@ struct HomeView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var family: Family
     @EnvironmentObject var call: CallWatch
+    @AppStorage("listenOn") private var listenOn = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -23,6 +24,10 @@ struct HomeView: View {
                 .buttonStyle(Press())
                 .accessibilityLabel("お金の話が来た。押して確かめる")
             Spacer(minLength: 0)
+            if listenOn {
+                Button { router.practice = false; router.praised = false; router.screen = .listen } label: { BigLabel(title: "固定電話の話を聞かせる", fill: .ink, ink: .white, size: 24, height: 64) }
+                    .buttonStyle(Press())
+            }
             if let m = family.callable.first {
                 Button { call.dial(m.digits) } label: { BigLabel(title: "\(m.label)に電話する") }
                     .buttonStyle(Press())
@@ -56,10 +61,18 @@ let questions = [
 
 struct AskView: View {
     @EnvironmentObject var router: Router
+    @ObservedObject private var listener = Listener.shared
+    @AppStorage("listenOn") private var listenOn = false
 
     var body: some View {
         VStack(spacing: 16) {
             if router.practice { PracticeBand() }
+            if listener.running {
+                Label("固定電話の話も聞いています", systemImage: "ear.fill")
+                    .font(.system(size: 18, weight: .black)).foregroundColor(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.ink))
+            }
             HStack(spacing: 8) {
                 ForEach(0..<questions.count, id: \.self) { i in
                     Capsule().fill(i <= router.question ? Color.ink : Color.black.opacity(0.13)).frame(height: 12)
@@ -87,5 +100,10 @@ struct AskView: View {
         .foregroundColor(.ink)
         .padding(20)
         .background(Color.signYellow.ignoresSafeArea())
+        .onAppear {
+            // iPhoneで電話中のときは、決まりで聞き取れないので始まらない
+            if listenOn && !router.practice { listener.start { router.alarm($0) } }
+        }
+        .onDisappear { listener.stop() }
     }
 }

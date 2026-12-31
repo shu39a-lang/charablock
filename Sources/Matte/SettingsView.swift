@@ -67,6 +67,7 @@ struct SettingsView: View {
     @EnvironmentObject var family: Family
     @Environment(\.dismiss) private var dismiss
     @AppStorage("practiceOn") private var practiceOn = false
+    @AppStorage("listenOn") private var listenOn = false
     @State private var picked: PhotosPickerItem?
     @State private var camera = false
     @State private var busy = false
@@ -81,6 +82,8 @@ struct SettingsView: View {
                     people
                     movie
                     button
+                    listening.id("machine")
+                    machine
                     poster.id("poster")
                     practice
                     fewer
@@ -91,8 +94,8 @@ struct SettingsView: View {
                 }
                 #if DEBUG
                 .onAppear {
-                    if ProcessInfo.processInfo.arguments.contains("poster") {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { scroll.scrollTo("poster", anchor: .top) }
+                    for id in ["poster", "machine"] where ProcessInfo.processInfo.arguments.contains(id) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { scroll.scrollTo(id, anchor: .top) }
                     }
                 }
                 #endif
@@ -178,6 +181,29 @@ struct SettingsView: View {
 
     private func step(_ n: Int, _ t: String) -> some View {
         HStack(alignment: .firstTextBaseline) { Text("\(n)").bold().foregroundColor(.signRed); Text(t) }
+    }
+
+    private var listening: some View {
+        Section {
+            Toggle("固定電話の話を聞き取る", isOn: Binding(get: { listenOn }, set: { on in
+                if on {
+                    Task {
+                        do { try await Listener.shared.prepare(); listenOn = true }
+                        catch { listenOn = false; note = (error as? Listener.Problem)?.rawValue ?? "聞き取りを使えません。" }
+                    }
+                } else { listenOn = false }
+            }))
+            NavigationLink("録音を聞く") { RecordingsView() }
+        } header: { Text("固定電話の話を聞いて、ブザーで知らせる") } footer: {
+            Text("固定電話をスピーカーにして、近くで赤いボタンを押すと、話を聞き取って録音します。「警察」と「口座」など、詐欺でよく使われる言葉がそろうと、ブザーが鳴ります。声も録音も、このiPhoneの外へ送りません。聞き逃すこともあるので、鳴らなくても安全とは言えません。iPhoneにかかってきた電話は、iPhoneの決まりで聞き取れません。")
+        }
+    }
+
+    private var machine: some View {
+        Section {
+            Text("自動通話録音機を付けると、固定電話が鳴る前に「録音します」と相手に伝え、自動で録音します。")
+            Text("高齢の方がいる家に、無料で貸す市区町村や警察があります。役所か、近くの警察署に「自動通話録音機を借りられますか」と聞いてください。")
+        } header: { Text("固定電話に付ける機械") }
     }
 
     private var poster: some View {

@@ -21,6 +21,8 @@ targets:
       - path: Resources/Assets.xcassets
       - path: Resources/voice.mp3
         buildPhase: resources
+      - path: Resources/buzzer.wav
+        buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:
@@ -35,7 +37,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSCameraUsageDescription: 家族の顔と声の動画をとるために使います。動画はiPhoneの外へ送りません。
-        NSMicrophoneUsageDescription: 家族の動画に声を入れるために使います。動画はiPhoneの外へ送りません。
+        NSMicrophoneUsageDescription: 家族の動画に声を入れるときと、固定電話の話を聞き取って録音するときに使います。iPhoneの外へ送りません。
+        NSSpeechRecognitionUsageDescription: 固定電話の話から、詐欺でよく使われる言葉を見つけて、ブザーで知らせるために使います。声はiPhoneの中だけで調べます。
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

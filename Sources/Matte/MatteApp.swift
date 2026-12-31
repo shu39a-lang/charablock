@@ -3,7 +3,7 @@ import AVFoundation
 import SwiftUI
 import UserNotifications
 
-enum Screen: Equatable { case home, ask, stop(Int), clear }
+enum Screen: Equatable { case home, ask, listen, stop(Int), clear }
 
 @MainActor
 final class Router: ObservableObject {
@@ -13,11 +13,14 @@ final class Router: ObservableObject {
     @Published var settings = false
     @Published var question = 0
     @Published var praised = false
+    /// 聞き取りで見つけた言葉。空なら、質問の答えで止まった
+    @Published var heard: [String] = []
 
     func start(practice: Bool = false) {
         settings = false
         praised = false
         self.practice = practice
+        heard = []
         question = 0
         screen = .ask
     }
@@ -25,6 +28,17 @@ final class Router: ObservableObject {
         if practice { praised = true }
         practice = false
         screen = .home
+    }
+    /// 聞き取りで怪しい言葉が見つかったとき
+    func alarm(_ words: [String]) {
+        settings = false
+        heard = words
+        screen = .stop(0)
+    }
+    /// 聞き取りの途中で、本人が怪しいと思ったとき
+    func stopNow() {
+        heard = []
+        screen = .stop(1)
     }
     func takePending() {
         guard Launch.pending else { return }
@@ -69,6 +83,7 @@ struct MatteApp: App {
                 switch router.screen {
                 case .home: HomeView()
                 case .ask: AskView()
+                case .listen: ListenView()
                 case .stop(let i): StopView(reason: i)
                 case .clear: StopView(reason: nil)
                 }
@@ -103,10 +118,13 @@ struct MatteApp: App {
         case "ask": router.start()
         case "ask2": router.start(); router.question = 1
         case "stop": router.screen = .stop(1)
+        case "step2": StopView.demoStep2 = true; router.screen = .stop(1)
+        case "heard": router.alarm(["警察", "口座"])
+        case "listen": Listener.shared.demo(); router.screen = .listen
         case "call": call.demoCall(); router.screen = .stop(0)
         case "clear": router.screen = .clear
         case "practice": router.start(practice: true); router.screen = .stop(0)
-        case "settings", "poster": router.settings = true
+        case "settings", "poster", "machine": router.settings = true
         default: break
         }
     }

@@ -10,6 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Test the word detector
+        run: swiftc Sources/Matte/Detector.swift tests/main.swift -o /tmp/dt && /tmp/dt
       - name: Build Release and Debug for the simulator (unsigned)
         run: |
           set -o pipefail
@@ -26,13 +28,13 @@ jobs:
           APP=dd/Build/Products/Debug-iphonesimulator/Matte.app
           ls "$APP/PlugIns"
           ID=com.shu39a.matte
-          for NAME in "iPhone 16e"; do
+          for NAME in "iPhone 16e" "iPhone SE (3rd generation)"; do
             U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')
             [ -z "$U" ] && continue
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
             xcrun simctl install "$U" "$APP"
             N=$(echo "$NAME" | tr -d ' ()')
-            for M in first home ask ask2 stop call clear practice settings poster; do
+            for M in home stop step2 heard call clear practice listen machine poster; do
               xcrun simctl launch --terminate-running-process "$U" $ID -demo $M; sleep 7
               xcrun simctl io "$U" screenshot "shots/${N}_$M.png"
             done
