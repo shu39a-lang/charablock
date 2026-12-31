@@ -37,10 +37,14 @@ jobs:
           done
           xcrun simctl launch --terminate-running-process "$U" $ID -demo play -video "$PWD/tests/video.mp4"; sleep 3
           xcrun simctl io "$U" screenshot shots/video.png
+          for M in stand waiting ring play done; do
+            xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -land; sleep 6
+            xcrun simctl io "$U" screenshot "shots/land_$M.png"
+          done
           # 予定の時刻に本当に鳴り、10秒後に自動で流れ、返事の画面まで進むか
           while [ $(date +%-S) -gt 35 ]; do sleep 1; done
           xcrun simctl launch --terminate-running-process "$U" $ID -demo live -video "$PWD/tests/video.mp4"
-          while [ $(date +%-S) -ne 5 ]; do sleep 0.3; done
+          T=$(( ($(date +%s) / 60 + 1) * 60 + 4 )); while [ $(date +%s) -lt $T ]; do sleep 0.3; done
           xcrun simctl io "$U" screenshot shots/live1_ring.png; sleep 8
           xcrun simctl io "$U" screenshot shots/live2_play.png; sleep 15
           xcrun simctl io "$U" screenshot shots/live3_done.png

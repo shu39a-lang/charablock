@@ -125,7 +125,7 @@ struct PeoplePage: View {
                 Text("電話の回線がないiPhoneを置くときは、FaceTimeを選んでください。ボタンを押したあと、iPhoneの確認がもう1回出ます。")
             }
         }
-        .navigationTitle("名前と電話番号")
+        .navigationTitle("名前と電話番号").navigationBarTitleDisplayMode(.inline)
         .onAppear { parent = store.data.parent; child = store.data.child }
         .onDisappear { store.rename(parent: parent.trimmingCharacters(in: .whitespaces), child: child.trimmingCharacters(in: .whitespaces)) }
     }
@@ -152,7 +152,7 @@ struct CallsPage: View {
                 Button { store.data.calls.append(CallItem(minutes: 15 * 60, text: "\(store.data.parent.isEmpty ? "" : store.data.parent + "、")これはビデオだよ。お茶の時間だよ。")) } label: { Label("時間を足す", systemImage: "plus.circle.fill") }
             }
         }
-        .navigationTitle("声をかける時間")
+        .navigationTitle("声をかける時間").navigationBarTitleDisplayMode(.inline)
     }
     private func days(_ d: Set<Int>) -> String {
         if d.count == 7 { return "毎日" }
@@ -218,7 +218,7 @@ struct CallPage: View {
                 }
             }
         }
-        .navigationTitle(Plan.time(item.wrappedValue.minutes))
+        .navigationTitle(Plan.time(item.wrappedValue.minutes)).navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -240,7 +240,7 @@ struct AsksPage: View {
                 }
             } footer: { Text("親御さんがよく聞くことを、3つまで入れられます。「今日は何曜日？」は、いつも出ます。") }
         }
-        .navigationTitle("押すボタン")
+        .navigationTitle("押すボタン").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -274,7 +274,7 @@ struct AskPage: View {
                 }
             }
         }
-        .navigationTitle("押すボタン")
+        .navigationTitle("押すボタン").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -294,7 +294,7 @@ struct LogPage: View {
                 }
             }
         }
-        .navigationTitle("見た記録")
+        .navigationTitle("見た記録").navigationBarTitleDisplayMode(.inline)
     }
     private var groups: [(String, [LogItem])] {
         let f = DateFormatter()
@@ -321,6 +321,6 @@ struct PlacePage: View {
             }
             .padding(.vertical, 6)
         }
-        .navigationTitle("置き方と充電")
+        .navigationTitle("置き方と充電").navigationBarTitleDisplayMode(.inline)
     }
 }

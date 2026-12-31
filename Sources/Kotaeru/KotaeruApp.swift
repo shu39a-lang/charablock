@@ -67,6 +67,9 @@ struct KotaeruApp: App {
         // 時刻が来たら本当に鳴るかの検査。次の「分」に予定を入れて待つ
         if mode == "live" { d.calls[0].minutes = (Plan.minutes(Date()) + 1) % 1440; d.dim = .never }
         store.data = d
+        if a.contains("-land"), let w = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+            w.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        }
         let c = d.calls[0], m = Message(text: c.text, clip: c.clips.first)
         switch mode {
         case "stand": router.show(.stand)
