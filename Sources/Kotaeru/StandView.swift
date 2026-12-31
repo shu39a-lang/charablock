@@ -25,7 +25,7 @@ struct StandView: View {
                     VStack(spacing: 0) {
                         Text(Plan.time(Plan.minutes(router.now))).font(.system(size: low ? 64 : 92, weight: .black)).monospacedDigit()
                             .fixedSize()
-                        Text(day).font(.system(size: 27, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(day).font(.system(size: 27, weight: .heavy)).fixedSize()
                     }
                     .foregroundColor(glow)
                     .accessibilityElement(children: .combine)
