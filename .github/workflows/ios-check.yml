@@ -53,10 +53,12 @@ jobs:
           U=$(xcrun simctl list devices available | grep -F "iPhone 16e (" | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl uninstall "$U" com.shu39a.kotaeru || true
           xcrun simctl addmedia "$U" tests/video.mp4
+          mkdir -p /tmp/uishots; chmod 777 /tmp/uishots
           xcodegen generate --spec project-ci.yml
           xcodebuild test -project Kotaeru.xcodeproj -scheme KotaeruUI -destination "id=$U" -derivedDataPath dd2 \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO > ui.log 2>&1 || F=1
           grep -E "Test Case .*(passed|failed)|error:" ui.log | sort -u
+          cp /tmp/uishots/*.png shots/ || true
           test -z "$F"
       - name: Put screenshots on the kotaeru-shots branch
         if: always()

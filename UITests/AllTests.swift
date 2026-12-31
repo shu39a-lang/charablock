@@ -6,6 +6,11 @@ final class AllTests: XCTestCase {
     var video: String { Bundle(for: AllTests.self).path(forResource: "video", ofType: "mp4") ?? "" }
     override func setUp() { continueAfterFailure = false }
 
+    override func tearDown() {
+        if (testRun?.failureCount ?? 0) > 0 { snap("fail") }
+    }
+    func snap(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/uishots/\(n).png")) }
+
     func open(_ mode: String) { app.launchArguments = ["-demo", mode, "-fakecam", video]; app.launch() }
     func tap(_ t: String, _ line: UInt = #line) {
         let b = app.buttons[t].firstMatch
@@ -82,9 +87,14 @@ final class AllTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         row("聞きたいときに押すボタン")
         tap("ボタンを足す"); row("ごはんはどこ")
+        see("ごはんはどこ")
         app.navigationBars.buttons.firstMatch.tap()
+        tap("ボタンを足す")
         app.navigationBars.buttons.firstMatch.tap()
+        see("準備")
         tap("できた")
+        XCTAssert(app.buttons["できた"].waitForNonExistence(timeout: 8), "設定が閉じない")
+        snap("asks4")
         row("ごはんはどこ"); see("冷蔵庫")
         tap("おわる"); see("さちこに電話する")
     }
