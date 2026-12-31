@@ -24,7 +24,7 @@ struct StandView: View {
                 VStack(spacing: 12) {
                     VStack(spacing: 0) {
                         Text(Plan.time(Plan.minutes(router.now))).font(.system(size: low ? 64 : 92, weight: .black)).monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .fixedSize()
                         Text(day).font(.system(size: 27, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .foregroundColor(glow)
@@ -52,8 +52,8 @@ struct StandView: View {
         let one = list.count <= 1 && !low
         let h: CGFloat = low ? 52 : one ? 62 : 74
         return LazyVGrid(columns: one ? [GridItem()] : [GridItem(spacing: 12), GridItem()], spacing: 12) {
-            ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, size: one ? 26 : 22, height: h) } }
-            Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", size: one ? 26 : 22, height: h) }
+            ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, size: one ? 26 : low ? 19 : 22, height: h) } }
+            Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", size: one ? 26 : low ? 19 : 22, height: h) }
         }
     }
 
