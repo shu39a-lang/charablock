@@ -19,6 +19,8 @@ final class Router: ObservableObject {
     @Published private(set) var screen = Screen.stand
     @Published var settings = false { didSet { touch() } }
     @Published private(set) var now = Date()
+    /// 家族のiPhoneで、親御さんの画面を見本として見ているとき
+    @Published private(set) var peek = false
     /// 鳴ったのに、まだ見ていないもの
     @Published private(set) var waiting: CallItem?
     @Published private(set) var dark = false
@@ -59,12 +61,19 @@ final class Router: ObservableObject {
         screen = s
     }
 
+    /// 親御さんの画面を、見本として出す・閉じる。鳴らしたり、記録を残したりはしない
+    func look(_ on: Bool) { peek = on; go(.stand) }
+
     // MARK: 時計
 
     func tick() {
         guard active, !frozen else { return }
         if store.data.ready { Sync.shared.poll() }
-        guard store.data.kind != .child else { UIApplication.shared.isIdleTimerDisabled = false; return }
+        guard store.data.kind != .child else {
+            UIApplication.shared.isIdleTimerDisabled = false
+            if peek { now = Date() }
+            return
+        }
         // 設定の途中では画面を描き直さない(文字の変換や、カメラの画面のじゃまをしないため)
         UIApplication.shared.isIdleTimerDisabled = store.data.ready && !settings
         guard store.data.ready else { return }
@@ -163,6 +172,7 @@ final class Router: ObservableObject {
         go(.stand)
     }
     func call() {
+        guard store.data.kind != .child else { return }   // 見本では、かけない
         write("\(name)への電話のボタンを押しました", nil, "電話")
         go(.stand)
         let d = store.data
@@ -172,6 +182,7 @@ final class Router: ObservableObject {
     var pending: CallItem? { waiting ?? store.data.inbox?.last { $0.handled != nil } }
 
     private func write(_ t: String, _ c: CallItem? = nil, _ answer: String? = nil) {
+        guard store.data.kind != .child else { return }   // 見本の分は、親御さんのようすに混ぜない
         store.log(isTest ? "練習 " + t : t)
         if !isTest { Sync.shared.event(t, ref: c?.id, answer: answer) }
     }

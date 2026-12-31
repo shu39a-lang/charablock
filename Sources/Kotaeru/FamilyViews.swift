@@ -107,7 +107,9 @@ struct InvitePage: View {
 struct ChildHome: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var sync: Sync
+    @EnvironmentObject var router: Router
     @State private var path = NavigationPath()
+    @State private var solo = false
     private var parent: String { store.data.parent.isEmpty ? "親御さん" : store.data.parent }
 
     var body: some View {
@@ -131,6 +133,9 @@ struct ChildHome: View {
                         }
                     }
                 }
+                Section {
+                    Button { router.look(true) } label: { RowLabel(icon: "eye.fill", title: "\(parent)の画面を見る", sub: "時計と写真の画面を、見本で出します") }.foregroundColor(.ink)
+                }
                 Section("いつもの声かけ") {
                     row(.calls, "clock.fill", "声をかける時間とビデオ・写真", "1日\(store.data.calls.filter(\.on).count)回")
                     row(.asks, "questionmark.bubble.fill", "\(parent)が押すボタン", store.data.asks.map(\.question).filter { !$0.isEmpty }.joined(separator: "、"))
@@ -141,7 +146,16 @@ struct ChildHome: View {
                     row(.invite, "link", "つなぐ", store.data.status == nil ? "まだつながっていません" : "つながっています")
                     row(.place, "powerplug.fill", "\(parent)のiPhoneの置き方", "つけたままにする方法")
                 } footer: { Text("毎日の声かけのためのアプリです。急な病気や事故を見つけたり、知らせたりするものではありません。") }
+                if store.data.status == nil {
+                    Section {
+                        Button("つながずに、この1台だけで使う") { solo = true }.font(.headline).foregroundColor(.phone)
+                    } footer: { Text("このiPhoneを置いて使う形に戻します。時計の画面になります。") }
+                }
             }
+            .alert("この1台だけで使いますか？", isPresented: $solo) {
+                Button("はい") { Task { await sync.leave() } }
+                Button("やめる", role: .cancel) {}
+            } message: { Text("入れた時間やビデオは残ります。送った招待は使えなくなります。") }
             .refreshable { await sync.run() }
             .navigationTitle("何度でも答えるよ").navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Page.self) { PageView(page: $0) { path.append($0) } }

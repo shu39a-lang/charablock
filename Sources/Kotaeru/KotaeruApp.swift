@@ -50,14 +50,16 @@ struct KotaeruApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if !store.data.ready { FirstView() } else if store.data.kind == .child { ChildHome() } else {
-                    switch router.screen {
-                    case .stand: StandView()
-                    case .ring(let c): RingView(item: c)
-                    case .play(let m, let c): PlayView(message: m) { router.played(c) }.id(c?.id)
-                    case .done(let c): DoneView(item: c)
-                    }
-                }
+                if !store.data.ready { FirstView() } else if store.data.kind == .child {
+                    if router.peek {
+                        VStack(spacing: 0) {
+                            Button { router.look(false) } label: { BigLabel(title: "見本です。もとの画面にもどる", icon: "chevron.left", fill: .phone, ink: .white, size: 20, height: 54) }
+                                .buttonStyle(Press()).padding(.horizontal, 16).padding(.vertical, 6)
+                            stage
+                        }
+                        .background(Color.wall.ignoresSafeArea())
+                    } else { ChildHome() }
+                } else { stage }
             }
             .foregroundColor(.ink)
             .statusBarHidden(store.data.ready && store.data.kind != .child)
@@ -76,6 +78,16 @@ struct KotaeruApp: App {
                 router.start()
                 sync.wake()
             }
+        }
+    }
+
+    /// 親御さんの画面
+    @ViewBuilder private var stage: some View {
+        switch router.screen {
+        case .stand: StandView()
+        case .ring(let c): RingView(item: c)
+        case .play(let m, let c): PlayView(message: m) { router.played(c) }.id(c?.id)
+        case .done(let c): DoneView(item: c)
         }
     }
 

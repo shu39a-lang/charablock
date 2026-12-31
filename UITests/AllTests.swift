@@ -174,5 +174,19 @@ final class AllTests: XCTestCase {
         // 娘さん：返事が届く
         run("musume", "keep")
         see("「わかったよ」と返事", 20); snap("link7_answer")
+        // お母さんの画面を見本で見て、もどれる
+        row("の画面を見る"); see("今日は何曜日"); snap("link8_peek")
+        row("今日は何曜日"); see("曜日だよ"); tap("おわる")
+        row("もとの画面にもどる"); see("ビデオや写真を届ける"); snap("link9_back")
+    }
+
+    func test8_つなぐ前に1台の形へ戻せる() {
+        let cloud = "/tmp/kensa-" + UUID().uuidString
+        app.launchArguments = ["-demo", "ui", "-child", "-slot", "modoru", "-fakecloud", cloud]
+        app.launch()
+        see("つなぎます"); snap("child_first")
+        app.swipeUp(); app.swipeUp()
+        tap("つながずに、この1台だけで使う"); tap("はい")
+        see("今日は何曜日"); see("家族の設定"); snap("child_solo")
     }
 }

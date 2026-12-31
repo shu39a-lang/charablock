@@ -17,7 +17,7 @@ struct StandView: View {
                         Text(t).font(.system(size: 18, weight: .bold)).padding(.horizontal, 14).padding(.vertical, 6)
                             .background(Capsule().fill(Color.cream))
                     }
-                    if low { SettingsKey() }
+                    if low && store.data.kind != .child { SettingsKey() }
                 }
                 .opacity(router.dark ? 0.35 : 1)
             } b: {
@@ -36,7 +36,7 @@ struct StandView: View {
                         asks
                     }
                     if !store.data.digits.isEmpty { CallButton() }
-                    if !low { SettingsKey() }
+                    if !low && store.data.kind != .child { SettingsKey() }
                     }
                     .opacity(router.dark ? 0.4 : 1)
                 }
