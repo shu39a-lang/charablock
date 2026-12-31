@@ -277,7 +277,7 @@ final class Sync: ObservableObject {
         guard let link = link() else { return }
         do {
             try await link.leave()
-        } catch LinkError.ended {} catch { problem = say(error); return }
+        } catch LinkError.ended {} catch LinkError.noAccount where store.data.status == nil {} catch { problem = say(error); return }
         box.removeObject(forKey: tokenKey)
         box.removeObject(forKey: ownerKey)
         var d = store.data
