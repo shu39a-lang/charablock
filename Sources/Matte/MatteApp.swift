@@ -8,7 +8,10 @@ enum Screen: Equatable { case home, ask, listen, stop(Int), clear }
 @MainActor
 final class Router: ObservableObject {
     static let shared = Router()
-    @Published var screen = Screen.home
+    @Published var screen = Screen.home {
+        // 次の画面の声を止めてしまわないよう、画面が変わる前に聞き取りを終える
+        willSet { if newValue != .ask && newValue != .listen { Listener.shared.stop() } }
+    }
     @Published var practice = false
     @Published var settings = false
     @Published var question = 0
