@@ -1,0 +1,179 @@
+import SwiftUI
+import UserNotifications
+
+/// 流す中身。ビデオがなければ、絵と機械の声で話す
+struct Message: Equatable {
+    var text: String
+    var clip: String?
+    var recorded = true
+}
+
+enum Screen: Equatable { case stand, ring(CallItem), play(Message, CallItem?), done(CallItem) }
+
+@MainActor
+final class Router: ObservableObject {
+    static let shared = Router()
+    @Published private(set) var screen = Screen.stand
+    @Published var settings = false { didSet { touch() } }
+    @Published private(set) var now = Date()
+    /// 鳴ったのに、まだ見ていないもの
+    @Published private(set) var waiting: CallItem?
+    @Published private(set) var dark = false
+    @Published private(set) var trouble: [String] = []
+
+    private let ringer = Ringer()
+    private var clock: Timer?
+    private var touched = Date()
+    private var since = Date()
+    private var bright: CGFloat?
+    private var active = true
+    private var isTest = false
+    private var store: Store { .shared }
+    private var name: String { store.data.childName }
+    var frozen = false     // 画面写真をとるとき
+
+    /// 着信の画面で、自動で始まるまでの秒
+    var left: Int { max(0, (store.data.autoPlay ? 10 : 60) - Int(now.timeIntervalSince(since))) }
+
+    func start() {
+        guard clock == nil else { return }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let t = Timer(timeInterval: 0.5, repeats: true) { _ in Task { @MainActor in Router.shared.tick() } }
+        RunLoop.main.add(t, forMode: .common)
+        clock = t
+        tick()
+    }
+
+    func touch() { touched = Date(); light() }
+
+    private func go(_ s: Screen) {
+        ringer.stop()
+        since = Date()
+        now = Date()
+        touch()
+        screen = s
+    }
+
+    // MARK: 時計
+
+    func tick() {
+        guard active, !frozen else { return }
+        now = Date()
+        UIApplication.shared.isIdleTimerDisabled = store.data.ready && !settings
+        guard store.data.ready, !settings else { return }
+        switch screen {
+        case .stand:
+            let due = Plan.due(store.data.calls, now: now)
+            if let first = due.first {
+                for x in due { if let i = store.data.calls.firstIndex(where: { $0.id == x.item.id }) { store.data.calls[i].handled = x.at } }
+                if now.timeIntervalSince(first.at) < 90 { ring(first.item) } else { waiting = first.item }
+                return
+            }
+            check()
+            let idle = now.timeIntervalSince(touched) > 30
+            let want = store.data.dim == .idle || (store.data.dim == .night && Plan.isNight(now))
+            if idle && want && !dark { darken() } else if !want && dark { light() }
+        case .ring(let c) where left == 0:
+            if store.data.autoPlay { play(c) } else { missed(c) }
+        case .done(let c) where now.timeIntervalSince(since) > 90:
+            write("\(Plan.time(c.minutes))のビデオ：流れたけれど、返事なし")
+            go(.stand)
+        default: break
+        }
+    }
+
+    private func check() {
+        var t: [String] = []
+        #if !targetEnvironment(simulator)
+        if UIDevice.current.batteryState == .unplugged { t.append("充電がはずれています") }
+        if Speaker.volume < 0.25 { t.append("音が小さくなっています") }
+        #endif
+        if t != trouble { trouble = t }
+    }
+
+    private func darken() {
+        dark = true
+        bright = UIScreen.main.brightness
+        UIScreen.main.brightness = min(UIScreen.main.brightness, 0.15)
+    }
+    private func light() {
+        if let b = bright { UIScreen.main.brightness = b; bright = nil }
+        if dark { dark = false }
+    }
+
+    // MARK: 声かけ
+
+    func ring(_ c: CallItem, test: Bool = false) {
+        settings = false
+        isTest = test
+        waiting = nil
+        go(.ring(c))
+        ringer.start()
+    }
+    private func missed(_ c: CallItem) {
+        write("\(Plan.time(c.minutes))のビデオ：まだ見ていません")
+        go(.stand)
+        waiting = c
+    }
+    func play(_ c: CallItem) {
+        waiting = nil
+        go(.play(Message(text: c.text, clip: Plan.clip(c.clips, on: Date())), c))
+    }
+    func ask(_ a: AskItem) {
+        write("「\(a.question)」を押しました")
+        if let u = a.until, Plan.minutes(Date()) >= u, !a.after.isEmpty {
+            go(.play(Message(text: a.after, recorded: false), nil))
+        } else {
+            go(.play(Message(text: a.text, clip: Plan.clip(a.clips, on: Date())), nil))
+        }
+    }
+    func askDay() {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ja_JP")
+        f.dateFormat = "M月d日、EEEE"
+        go(.play(Message(text: "今日は、\(f.string(from: Date()))だよ。", recorded: false), nil))
+    }
+    func played(_ c: CallItem?) { if let c { go(.done(c)) } else { go(.stand) } }
+    func ok(_ c: CallItem) {
+        write("\(Plan.time(c.minutes))のビデオ：「わかったよ」を押しました")
+        go(.stand)
+    }
+    func call() {
+        write("\(name)への電話のボタンを押しました")
+        go(.stand)
+        let d = store.data
+        if let u = URL(string: (d.faceTime ? "facetime://" : "tel:") + d.digits) { UIApplication.shared.open(u) }
+    }
+    private func write(_ t: String) { store.log(isTest ? "練習 " + t : t); }
+
+    // MARK: アプリの出入り
+
+    func phase(_ p: ScenePhase) {
+        switch p {
+        case .active:
+            active = true
+            store.replan()
+            tick()
+        case .inactive:
+            light()
+        case .background:
+            active = false
+            light()
+            if case .ring(let c) = screen { missed(c) }
+        @unknown default: break
+        }
+    }
+
+    /// お知らせを押して開いたとき。すぐ始める
+    func opened(_ id: String?) {
+        guard let c = store.data.calls.first(where: { $0.id.uuidString == id }) else { return }
+        if let i = store.data.calls.firstIndex(of: c) { store.data.calls[i].handled = Date() }
+        isTest = false
+        settings = false
+        play(c)
+    }
+
+    #if DEBUG
+    func show(_ s: Screen, waiting w: CallItem? = nil, dark k: Bool = false) { screen = s; waiting = w; dark = k; since = Date(); frozen = true }
+    #endif
+}

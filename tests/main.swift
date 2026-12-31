@@ -1,0 +1,25 @@
+import Foundation
+var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+func d(_ day: Int, _ h: Int, _ m: Int, _ s: Int = 0) -> Date { cal.date(from: DateComponents(year: 2027, month: 1, day: day, hour: h, minute: m, second: s))! }
+func check(_ ok: Bool, _ t: String) { print(ok ? "ok" : "NG", t); if !ok { exit(1) } }
+// 2027年1月4日は月曜日
+var a = CallItem(minutes: 480, text: "朝"); a.changed = d(1, 0, 0)
+check(Plan.due([a], now: d(4, 7, 59, 59), cal: cal).isEmpty, "前は鳴らない")
+check(Plan.due([a], now: d(4, 8, 0), cal: cal).count == 1, "時刻で鳴る")
+check(Plan.due([a], now: d(4, 10, 59), cal: cal).count == 1, "3時間以内は残る")
+check(Plan.due([a], now: d(4, 11, 0), cal: cal).isEmpty, "3時間で消える")
+a.handled = d(4, 8, 0)
+check(Plan.due([a], now: d(4, 8, 0, 30), cal: cal).isEmpty, "2回鳴らない")
+check(Plan.due([a], now: d(5, 8, 0), cal: cal).count == 1, "翌日また鳴る")
+check(Plan.next([a], now: d(4, 8, 0), cal: cal)?.at == d(5, 8, 0), "次は明日")
+a.days = [2]
+check(Plan.due([a], now: d(5, 8, 0), cal: cal).isEmpty, "火曜は鳴らない")
+check(Plan.next([a], now: d(4, 9, 0), cal: cal)?.at == d(11, 8, 0), "次の月曜")
+var b = CallItem(minutes: 485, text: "新"); b.changed = d(4, 8, 10)
+check(Plan.due([b], now: d(4, 8, 11), cal: cal).isEmpty, "設定した直後の過去は鳴らない")
+b.changed = d(1, 0, 0); b.on = false
+check(Plan.next([b], now: d(4, 0, 0), cal: cal) == nil, "切ると鳴らない")
+let c = ["x", "y", "z"]
+check(Set((4...6).map { Plan.clip(c, on: d($0, 8, 0), cal: cal)! }).count == 3, "日替わり")
+check(Plan.clip([], on: d(4, 0, 0), cal: cal) == nil, "ビデオなし")
+var f = AppData(); f.phone = "０９０-1234-5678"; check(f.digits == "09012345678", "全角の番号")

@@ -1,0 +1,55 @@
+name: 何度でも答えるよ iOS 動作検査
+"on":
+  push:
+    branches: ["feature/kotaeru-**"]
+permissions:
+  contents: write
+jobs:
+  ios_check:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Test the schedule
+        run: swiftc Sources/Kotaeru/Model.swift tests/main.swift -o /tmp/t && /tmp/t
+      - name: Build Release and Debug for the simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodegen generate
+          for C in Release Debug; do
+            xcodebuild -project Kotaeru.xcodeproj -scheme Kotaeru -configuration $C -derivedDataPath dd \
+              -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tee $C.log | grep -E "error:|warning: .*Kotaeru|BUILD" || true
+            grep -q "BUILD SUCCEEDED" $C.log
+          done
+      - name: Screenshots
+        run: |
+          mkdir shots
+          APP=dd/Build/Products/Debug-iphonesimulator/Kotaeru.app
+          ID=com.shu39a.kotaeru
+          U=$(xcrun simctl list devices available | grep -F "iPhone 16e (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
+          xcrun simctl install "$U" "$APP"
+          for M in first stand waiting dark ring play done settings calls edit asks place log; do
+            xcrun simctl launch --terminate-running-process "$U" $ID -demo $M; sleep 6
+            xcrun simctl io "$U" screenshot "shots/$M.png"
+          done
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo play -video "$PWD/tests/video.mp4"; sleep 3
+          xcrun simctl io "$U" screenshot shots/video.png
+          # 予定の時刻に本当に鳴り、10秒後に自動で流れ、返事の画面まで進むか
+          while [ $(date +%-S) -gt 35 ]; do sleep 1; done
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo live -video "$PWD/tests/video.mp4"
+          while [ $(date +%-S) -ne 5 ]; do sleep 0.3; done
+          xcrun simctl io "$U" screenshot shots/live1_ring.png; sleep 8
+          xcrun simctl io "$U" screenshot shots/live2_play.png; sleep 15
+          xcrun simctl io "$U" screenshot shots/live3_done.png
+      - name: Put screenshots on the kotaeru-shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q -b kotaeru-shots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots ${GITHUB_SHA::7}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64)" \
+            push -qf "https://github.com/${GITHUB_REPOSITORY}" kotaeru-shots
