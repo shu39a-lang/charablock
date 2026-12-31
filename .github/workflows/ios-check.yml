@@ -6,8 +6,12 @@ permissions:
   contents: write
 jobs:
   ios_check:
-    runs-on: macos-15
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -28,7 +32,7 @@ jobs:
           mkdir shots
           APP=dd/Build/Products/Debug-iphonesimulator/Kotaeru.app
           ID=com.shu39a.kotaeru
-          U=$(xcrun simctl list devices available | grep -F "iPhone 16e (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          U=$(xcrun simctl list devices available | grep -E "iPhone (16e|17|16) \(" | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
           xcrun simctl install "$U" "$APP"
           for M in first stand waiting dark ring play done settings calls edit asks place log; do
@@ -54,7 +58,7 @@ jobs:
           xcrun simctl io "$U" screenshot shots/live3_done.png
       - name: Press every button
         run: |
-          U=$(xcrun simctl list devices available | grep -F "iPhone 16e (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          U=$(xcrun simctl list devices available | grep -E "iPhone (16e|17|16) \(" | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl uninstall "$U" com.shu39a.kotaeru || true
           xcrun simctl addmedia "$U" tests/video.mp4 Resources/Assets.xcassets/FaceB.imageset/a.png
           mkdir -p /tmp/uishots; chmod 777 /tmp/uishots
@@ -68,8 +72,8 @@ jobs:
         if: always()
         run: |
           cd shots
-          git init -q -b kotaeru-shots
+          git init -q -b kotaeru-shots-${{ matrix.os }}
           git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots ${GITHUB_SHA::7}"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64)" \
-            push -qf "https://github.com/${GITHUB_REPOSITORY}" kotaeru-shots
+            push -qf "https://github.com/${GITHUB_REPOSITORY}" kotaeru-shots-${{ matrix.os }}
