@@ -25,7 +25,7 @@ struct HomeView: View {
                 .accessibilityLabel("お金の話が来た。押して確かめる")
             Spacer(minLength: 0)
             if listenOn {
-                Button { router.practice = false; router.praised = false; router.screen = .listen } label: { BigLabel(title: "固定電話の話を聞かせる", fill: .ink, ink: .white, size: 24, height: 64) }
+                Button { router.practice = false; router.praised = false; router.screen = .listen } label: { BigLabel(title: "家の電話の話を聞かせる", fill: .ink, ink: .white, size: 24, height: 64) }
                     .buttonStyle(Press())
             }
             if let m = family.callable.first {
@@ -68,7 +68,7 @@ struct AskView: View {
         VStack(spacing: 16) {
             if router.practice { PracticeBand() }
             if listener.running {
-                Label("固定電話の話も聞いています", systemImage: "ear.fill")
+                Label("家の電話の話も聞いています", systemImage: "ear.fill")
                     .font(.system(size: 18, weight: .black)).foregroundColor(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.ink))

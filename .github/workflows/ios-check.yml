@@ -34,7 +34,7 @@ jobs:
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
             xcrun simctl install "$U" "$APP"
             N=$(echo "$NAME" | tr -d ' ()')
-            for M in home stop step2 listen settings guide movie; do
+            for M in home listen settings widget people face landline poster fewer machine guide; do
               xcrun simctl launch --terminate-running-process "$U" $ID -demo $M; sleep 7
               xcrun simctl io "$U" screenshot "shots/${N}_$M.png"
             done

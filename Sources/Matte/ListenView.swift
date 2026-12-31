@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// 固定電話の話を、聞かせておく画面
+/// 家の電話の話を、聞かせておく画面
 struct ListenView: View {
     @EnvironmentObject var router: Router
     @ObservedObject private var listener = Listener.shared
@@ -18,8 +18,8 @@ struct ListenView: View {
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: beat)
                 .accessibilityHidden(true)
             Phrase(failed ? "聞き取りを|始められ|ません|でした" : "話を|聞いて|います").font(.system(size: 40, weight: .black)).multilineTextAlignment(.center)
-            Phrase(failed ? "「家族の|設定」で、|聞き取りを|オンに|してください。|怪しいと|思ったら、|下の赤い|ボタンを|押して|ください。"
-                          : "固定電話を|スピーカーにして、|iPhoneを|近くに|置いて|ください。|怪しい|言葉が|聞こえたら、|ブザーが|鳴ります。")
+            Phrase(failed ? "「家族の|設定」の|「家の電話の|話を|聞かせる」を、|「使う」に|してください。|怪しいと|思ったら、|下の赤い|ボタンを|押して|ください。"
+                          : "家の電話を|スピーカーにして、|iPhoneを|近くに|置いて|ください。|怪しい|言葉が|聞こえたら、|ブザーが|鳴ります。")
                 .font(.system(size: 22, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
             Text(listener.heard.isEmpty ? " " : listener.heard)

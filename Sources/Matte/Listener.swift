@@ -43,7 +43,7 @@ private final class Tape {
     }
 }
 
-/// 固定電話の話を聞き取る。声も文字も、このiPhoneの外へ出さない
+/// 家の電話の話を聞き取る。声も文字も、このiPhoneの外へ出さない
 @MainActor
 final class Listener: ObservableObject {
     static let shared = Listener()

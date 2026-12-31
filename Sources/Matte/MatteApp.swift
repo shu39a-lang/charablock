@@ -127,7 +127,7 @@ struct MatteApp: App {
         case "call": call.demoCall(); router.screen = .stop(0)
         case "clear": router.screen = .clear
         case "practice": router.start(practice: true); router.screen = .stop(0)
-        case "settings", "poster", "machine", "guide", "movie": router.settings = true
+        case "settings", "poster", "machine", "guide", "movie", "people", "face", "widget", "landline", "fewer": router.settings = true
         default: break
         }
     }
