@@ -48,6 +48,7 @@ final class Router: ObservableObject {
 
     private func go(_ s: Screen) {
         ringer.stop()
+        if s == .stand { isTest = false }
         since = Date()
         now = Date()
         touch()
@@ -58,9 +59,10 @@ final class Router: ObservableObject {
 
     func tick() {
         guard active, !frozen else { return }
-        now = Date()
+        // 設定の途中では画面を描き直さない(文字の変換や、カメラの画面のじゃまをしないため)
         UIApplication.shared.isIdleTimerDisabled = store.data.ready && !settings
         guard store.data.ready, !settings else { return }
+        now = Date()
         switch screen {
         case .stand:
             let due = Plan.due(store.data.calls, now: now)

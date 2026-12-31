@@ -7,6 +7,12 @@ enum Speaker {
         try? s.setCategory(.playback, mode: .default)
         try? s.setActive(true)
     }
+    /// ビデオをとる前。鳴らすだけの状態のままだと、声をとれない
+    static func record() {
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker])
+        try? s.setActive(true)
+    }
     static var volume: Float { AVAudioSession.sharedInstance().outputVolume }
 }
 

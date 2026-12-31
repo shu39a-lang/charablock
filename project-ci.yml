@@ -1,0 +1,24 @@
+include:
+  - project.yml
+targets:
+  KotaeruUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+      - path: tests/video.mp4
+        buildPhase: resources
+    dependencies:
+      - target: Kotaeru
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shu39a.kotaeru.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  KotaeruUI:
+    build:
+      targets:
+        Kotaeru: all
+        KotaeruUITests: [test]
+    test:
+      targets: [KotaeruUITests]

@@ -187,6 +187,7 @@ func clockBinding(_ m: Binding<Int>) -> Binding<Date> {
 }
 
 struct CallPage: View {
+    @StateObject private var clips = ClipsModel()
     let id: UUID
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -207,7 +208,7 @@ struct CallPage: View {
                 DatePicker("時間", selection: clockBinding(item.minutes), displayedComponents: .hourAndMinute)
                 DayPicker(days: item.days)
             }
-            ClipsEditor(clips: item.clips, text: item.wrappedValue.text)
+            ClipsEditor(clips: item.clips, text: item.wrappedValue.text, model: clips)
             Section { TextField("言葉", text: item.text, axis: .vertical).lineLimit(3...8) } header: { Text("ビデオがないときの言葉") }
             Section {
                 Button("この時間を消す", role: .destructive) {
@@ -218,6 +219,7 @@ struct CallPage: View {
                 }
             }
         }
+        .modifier(ClipsHost(clips: item.clips, model: clips))
         .navigationTitle(Plan.time(item.wrappedValue.minutes)).navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -245,6 +247,7 @@ struct AsksPage: View {
 }
 
 struct AskPage: View {
+    @StateObject private var clips = ClipsModel()
     let id: UUID
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -256,7 +259,7 @@ struct AskPage: View {
     var body: some View {
         Form {
             Section("ボタンの言葉") { TextField("いつ帰ってくる？", text: item.question) }
-            ClipsEditor(clips: item.clips, text: item.wrappedValue.text)
+            ClipsEditor(clips: item.clips, text: item.wrappedValue.text, model: clips)
             Section("ビデオがないときの言葉") { TextField("言葉", text: item.text, axis: .vertical).lineLimit(2...8) }
             Section {
                 Toggle("時間を過ぎたら、答えを変える", isOn: Binding(get: { item.wrappedValue.until != nil }, set: { item.wrappedValue.until = $0 ? 18 * 60 : nil }))
@@ -274,6 +277,7 @@ struct AskPage: View {
                 }
             }
         }
+        .modifier(ClipsHost(clips: item.clips, model: clips))
         .navigationTitle("押すボタン").navigationBarTitleDisplayMode(.inline)
     }
 }

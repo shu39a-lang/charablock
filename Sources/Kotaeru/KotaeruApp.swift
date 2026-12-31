@@ -72,6 +72,7 @@ struct KotaeruApp: App {
         }
         let c = d.calls[0], m = Message(text: c.text, clip: c.clips.first)
         switch mode {
+        case "ui": break
         case "stand": router.show(.stand)
         case "waiting": router.show(.stand, waiting: c)
         case "dark": router.show(.stand, dark: true)
