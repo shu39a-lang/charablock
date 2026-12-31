@@ -12,7 +12,7 @@ struct ListenView: View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
             Image(systemName: failed ? "ear.trianglebadge.exclamationmark" : "ear.fill")
-                .font(.system(size: 96, weight: .black))
+                .font(.system(size: 64, weight: .black))
                 .foregroundColor(.signRed)
                 .scaleEffect(beat ? 1.08 : 1)
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: beat)
@@ -24,7 +24,7 @@ struct ListenView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(listener.heard.isEmpty ? " " : listener.heard)
                 .font(.system(size: 17)).lineLimit(3)
-                .frame(maxWidth: .infinity, minHeight: 66, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.6)))
                 .opacity(failed ? 0 : 1)
