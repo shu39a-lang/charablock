@@ -68,6 +68,10 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("practiceOn") private var practiceOn = false
     @AppStorage("listenOn") private var listenOn = false
+    #if DEBUG
+    @State private var demoGuide = false
+    @State private var demoMovie = false
+    #endif
     @State private var picked: PhotosPickerItem?
     @State private var camera = false
     @State private var busy = false
@@ -79,6 +83,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollViewReader { scroll in
                 Form {
+                    guide
                     people
                     movie
                     button
@@ -101,6 +106,14 @@ struct SettingsView: View {
                 #endif
             }
             .navigationTitle("家族の設定")
+            #if DEBUG
+            .navigationDestination(isPresented: $demoGuide) { GuideView() }
+            .navigationDestination(isPresented: $demoMovie) { GuideMovie() }
+            .onAppear {
+                demoGuide = ProcessInfo.processInfo.arguments.contains("guide")
+                demoMovie = ProcessInfo.processInfo.arguments.contains("movie")
+            }
+            #endif
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("できた") { dismiss() }.bold() } }
         }
@@ -127,6 +140,25 @@ struct SettingsView: View {
     private func save(_ url: URL) {
         do { try family.setVideo(from: url); note = "動画が入りました。赤い画面で流れます。" }
         catch { note = "動画を保存できませんでした。空き容量を確かめてください。" }
+    }
+
+    private var guide: some View {
+        Section {
+            NavigationLink { GuideView() } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("まず、これを読んでください", systemImage: "book.fill").font(.headline)
+                    Text("親御さんへの説明のしかた").font(.subheadline).foregroundColor(.secondary)
+                }
+                .padding(.vertical, 6)
+            }
+            NavigationLink { GuideMovie() } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("親御さんと一緒に見る動画", systemImage: "play.rectangle.fill").font(.headline)
+                    Text("使い方を1分半で説明します").font(.subheadline).foregroundColor(.secondary)
+                }
+                .padding(.vertical, 6)
+            }
+        } header: { Text("ご家族の方へ") }
     }
 
     private var people: some View {

@@ -23,6 +23,10 @@ targets:
         buildPhase: resources
       - path: Resources/buzzer.wav
         buildPhase: resources
+      - path: Resources/guide.txt
+        buildPhase: resources
+      - path: Resources/guide.mp4
+        buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:
