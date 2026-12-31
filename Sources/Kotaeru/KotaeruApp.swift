@@ -64,6 +64,9 @@ struct KotaeruApp: App {
         (d.calls, d.asks) = Plan.samples(parent: d.parent, child: d.child)
         d.log = [LogItem(text: "8:00のビデオ：「わかったよ」を押しました"), LogItem(text: "12:00のビデオ：流れたけれど、返事なし")]
         if let v = a.firstIndex(of: "-video"), a.count > v + 1, let n = try? store.keep(URL(fileURLWithPath: a[v + 1])) { d.calls[0].clips = [n] }
+        if a.contains("-many") {
+            d.asks += [AskItem(question: "ごはんはどこ？", text: "冷蔵庫だよ。"), AskItem(question: "", text: ""), AskItem(question: "今どこにいるの？", text: "仕事だよ。"), AskItem(question: "めがねはどこ？", text: "机の上だよ。")]
+        }
         // 時刻が来たら本当に鳴るかの検査。次の「分」に予定を入れて待つ
         if mode == "live" { d.calls[0].minutes = (Plan.minutes(Date()) + 1) % 1440; d.dim = .never }
         store.data = d

@@ -17,7 +17,7 @@ struct StandView: View {
                         Text(t).font(.system(size: 18, weight: .bold)).padding(.horizontal, 14).padding(.vertical, 6)
                             .background(Capsule().fill(Color.cream))
                     }
-                    if low { SettingsKey(color: glow) }
+                    if low { SettingsKey() }
                 }
                 .opacity(router.dark ? 0.35 : 1)
             } b: {
@@ -36,7 +36,7 @@ struct StandView: View {
                         asks
                     }
                     if !store.data.digits.isEmpty { CallButton() }
-                    if !low { SettingsKey(color: glow) }
+                    if !low { SettingsKey() }
                     }
                     .opacity(router.dark ? 0.4 : 1)
                 }
@@ -47,10 +47,11 @@ struct StandView: View {
     }
 
     private var asks: some View {
-        let list = Array(store.data.asks.prefix(3))
+        let list = store.data.asks.filter { !$0.question.trimmingCharacters(in: .whitespaces).isEmpty }
         // 少ないときは1列にして、言葉を大きく1行で見せる
         let one = list.count <= 1 && !low
-        let h: CGFloat = low ? 52 : one ? 62 : 74
+        let many = list.count > 3
+        let h: CGFloat = low ? (many ? 42 : 52) : one || many ? 62 : 74
         return LazyVGrid(columns: one ? [GridItem()] : [GridItem(spacing: 12), GridItem()], spacing: 12) {
             ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, size: one ? 26 : low ? 19 : 22, height: h) } }
             Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", size: one ? 26 : low ? 19 : 22, height: h) }
@@ -74,18 +75,10 @@ struct CallButton: View {
     }
 }
 
-/// 親がまちがえて設定に入らないよう、2秒押し続けると開く
+/// 押すだけで設定が開く
 struct SettingsKey: View {
-    var color = Color.ink
     @EnvironmentObject var router: Router
-    @State private var holding = false
     var body: some View {
-        Text(holding ? "そのまま押し続けてください" : "家族の設定(2秒 押し続ける)")
-            .font(.system(size: 16, weight: .bold)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: 2, maximumDistance: 40) { holding = false; router.settings = true } onPressingChanged: { holding = $0; router.touch() }
-            .accessibilityElement().accessibilityLabel("家族の設定").accessibilityAddTraits(.isButton)
-            .accessibilityAction { router.settings = true }
+        Button { router.settings = true } label: { BigLabel(title: "家族の設定", icon: "gearshape.fill", size: 20, height: 50) }
     }
 }

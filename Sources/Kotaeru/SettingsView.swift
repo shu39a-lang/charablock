@@ -49,8 +49,8 @@ struct SettingsView: View {
             List {
                 Section("準備　上から順に") {
                     row(.people, "person.fill", "名前と電話番号", store.data.digits.isEmpty ? "電話番号がまだです" : store.data.childName)
-                    row(.calls, "clock.fill", "声をかける時間とビデオ", "1日\(store.data.calls.filter(\.on).count)回")
-                    row(.asks, "questionmark.bubble.fill", "聞きたいときに押すボタン", store.data.asks.map(\.question).joined(separator: "、"))
+                    row(.calls, "clock.fill", "声をかける時間とビデオ・写真", "1日\(store.data.calls.filter(\.on).count)回")
+                    row(.asks, "questionmark.bubble.fill", "聞きたいときに押すボタン", store.data.asks.map(\.question).filter { !$0.isEmpty }.joined(separator: "、"))
                     row(.place, "powerplug.fill", "置き方と充電", "つけたままにする方法")
                     Button { if let c = store.data.calls.first { router.ring(c, test: true) } } label: {
                         Label("今すぐ鳴らして試す", systemImage: "bell.fill").font(.headline)
@@ -76,8 +76,8 @@ struct SettingsView: View {
             .navigationDestination(for: Page.self) { p in
                 switch p {
                 case .people: PeoplePage()
-                case .calls: CallsPage()
-                case .asks: AsksPage()
+                case .calls: CallsPage { path.append($0) }
+                case .asks: AsksPage { path.append($0) }
                 case .place: PlacePage()
                 case .log: LogPage()
                 }
@@ -131,27 +131,79 @@ struct PeoplePage: View {
     }
 }
 
+/// 一覧の1枚。中身と、「変える」「消す」のボタン
+struct Card: View {
+    let title: String
+    let sub: String
+    let clip: String?
+    let change: () -> Void
+    let erase: () -> Void
+    var body: some View {
+        VStack(spacing: 12) {
+            Button(action: change) {
+                HStack(spacing: 14) {
+                    Thumb(clip: clip)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title).font(.title3.bold()).foregroundColor(.ink).multilineTextAlignment(.leading)
+                        Text(sub).font(.subheadline).foregroundColor(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(title + "、" + sub)
+            HStack(spacing: 10) {
+                Button(action: change) { Act(title: "変える", icon: "pencil") }.accessibilityLabel(title + "を変える")
+                Button(action: erase) { Act(title: "消す", icon: "trash.fill", fill: .erase) }.accessibilityLabel(title + "を消す")
+            }
+        }
+        .buttonStyle(Press())
+        .padding(.vertical, 6)
+    }
+}
+
+func inside(_ clips: [String]) -> String {
+    let p = clips.filter(Store.isPhoto).count, v = clips.count - p
+    if clips.isEmpty { return "絵と機械の声" }
+    return [v > 0 ? "ビデオ \(v)本" : nil, p > 0 ? "写真 \(p)枚" : nil].compactMap { $0 }.joined(separator: "、")
+}
+
+/// 「消しますか？」の確認
+struct EraseAsk: ViewModifier {
+    @Binding var id: UUID?
+    let done: (UUID) -> Void
+    func body(content: Content) -> some View {
+        content.alert("消しますか？", isPresented: Binding(get: { id != nil }, set: { if !$0 { id = nil } }), presenting: id) { x in
+            Button("はい、消します", role: .destructive) { done(x) }
+            Button("やめる", role: .cancel) {}
+        } message: { _ in Text("入れたビデオや写真も、いっしょに消えます。") }
+    }
+}
+
 struct CallsPage: View {
+    let open: (UUID) -> Void
     @EnvironmentObject var store: Store
+    @State private var doomed: UUID?
     static let limit = 8      // iPhoneのお知らせは64件まで。8回×7曜日で収まる
     var body: some View {
         List {
-            ForEach(store.data.calls.sorted { $0.minutes < $1.minutes }) { c in
-                NavigationLink(value: c.id) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(Plan.time(c.minutes)).font(.title2.bold()).monospacedDigit()
-                            Spacer()
-                            Text(c.on ? days(c.days) : "お休み中").font(.subheadline)
-                        }
-                        Text(c.clips.isEmpty ? "絵と機械の声" : "ビデオ \(c.clips.count)本").font(.subheadline).foregroundColor(.secondary)
-                    }
+            if store.data.calls.count < Self.limit {
+                Section {
+                    Button {
+                        let c = CallItem(minutes: 15 * 60, text: "\(store.data.parent.isEmpty ? "" : store.data.parent + "、")これはビデオだよ。お茶の時間だよ。")
+                        store.data.calls.append(c)
+                        open(c.id)
+                    } label: { Act(title: "新しい時間を足す", icon: "plus.circle.fill", fill: .go, tall: 58) }
+                    .buttonStyle(Press())
                 }
             }
-            if store.data.calls.count < Self.limit {
-                Button { store.data.calls.append(CallItem(minutes: 15 * 60, text: "\(store.data.parent.isEmpty ? "" : store.data.parent + "、")これはビデオだよ。お茶の時間だよ。")) } label: { Label("時間を足す", systemImage: "plus.circle.fill") }
+            ForEach(store.data.calls.sorted { $0.minutes < $1.minutes }) { c in
+                Section {
+                    Card(title: Plan.time(c.minutes), sub: (c.on ? days(c.days) : "お休み中") + "　" + inside(c.clips), clip: c.clips.first) { open(c.id) } erase: { doomed = c.id }
+                }
             }
         }
+        .modifier(EraseAsk(id: $doomed) { store.remove($0) })
         .navigationTitle("声をかける時間").navigationBarTitleDisplayMode(.inline)
     }
     private func days(_ d: Set<Int>) -> String {
@@ -186,11 +238,37 @@ func clockBinding(_ m: Binding<Int>) -> Binding<Date> {
             set: { m.wrappedValue = Plan.minutes($0) })
 }
 
+/// 編集のページに共通の、「できた」「消す」と、文字入力を閉じるボタン
+struct EditFrame: ViewModifier {
+    let id: UUID
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var doomed: UUID?
+    @Binding var asking: Bool
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.immediately)
+            .onChange(of: asking) { if $0 { asking = false; doomed = id } }
+            .modifier(EraseAsk(id: $doomed) { x in
+                dismiss()
+                // 前の画面に戻ってから消す
+                Task { try? await Task.sleep(nanoseconds: 450_000_000); store.remove(x) }
+            })
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("できた") { dismiss() }.bold() }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("入力を終える") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }.bold()
+                }
+            }
+    }
+}
+
 struct CallPage: View {
     @StateObject private var clips = ClipsModel()
     let id: UUID
     @EnvironmentObject var store: Store
-    @Environment(\.dismiss) private var dismiss
+    @State private var asking = false
 
     private var item: Binding<CallItem> {
         Binding(get: { store.data.calls.first { $0.id == id } ?? CallItem(minutes: 0, text: "") }, set: { n in
@@ -203,46 +281,73 @@ struct CallPage: View {
     }
     var body: some View {
         Form {
-            Section {
-                Toggle("この時間に声をかける", isOn: item.on)
-                DatePicker("時間", selection: clockBinding(item.minutes), displayedComponents: .hourAndMinute)
+            Section("時間") {
+                DatePicker("鳴らす時間", selection: clockBinding(item.minutes), displayedComponents: .hourAndMinute)
                 DayPicker(days: item.days)
+                Toggle("この時間に声をかける", isOn: item.on)
             }
             ClipsEditor(clips: item.clips, text: item.wrappedValue.text, model: clips)
-            Section { TextField("言葉", text: item.text, axis: .vertical).lineLimit(3...8) } header: { Text("ビデオがないときの言葉") }
-            Section {
-                Button("この時間を消す", role: .destructive) {
-                    let clips = item.wrappedValue.clips
-                    dismiss()
-                    store.data.calls.removeAll { $0.id == id }
-                    store.drop(clips)
-                }
-            }
+            Words(title: "言葉(ビデオがないときと、写真のとき)", text: item.text, clips: item.wrappedValue.clips, model: clips)
+            Section { Button { asking = true } label: { Act(title: "この時間を消す", icon: "trash.fill", fill: .erase, tall: 54) }.buttonStyle(Press()) }
         }
         .modifier(ClipsHost(clips: item.clips, model: clips))
+        .modifier(EditFrame(id: id, asking: $asking))
         .navigationTitle(Plan.time(item.wrappedValue.minutes)).navigationBarTitleDisplayMode(.inline)
     }
 }
 
+/// 機械の声で読む言葉
+struct Words: View {
+    let title: String
+    @Binding var text: String
+    let clips: [String]
+    @ObservedObject var model: ClipsModel
+    var body: some View {
+        Section(title) {
+            TextField("ここに言葉を入れます", text: $text, axis: .vertical).lineLimit(2...8)
+            HStack(spacing: 10) {
+                Button { model.show = Message(text: text, clip: clips.first(where: Store.isPhoto)) } label: { Act(title: "声を聞く", icon: "speaker.wave.2.fill") }.disabled(text.isEmpty)
+                Button { text = "" } label: { Act(title: "全部消す", icon: "xmark", fill: Color(.systemGray5), ink: .ink) }.disabled(text.isEmpty).accessibilityLabel("言葉を全部消す")
+            }
+            .buttonStyle(Press())
+        }
+    }
+}
+
 struct AsksPage: View {
+    let open: (UUID) -> Void
     @EnvironmentObject var store: Store
+    @State private var doomed: UUID?
+    static let limit = 5
+    private let samples = [
+        ("ごはんはどこ？", "冷蔵庫に入っているよ。温めて食べてね。"),
+        ("今どこにいるの？", "仕事に行っているよ。心配しないでね。"),
+        ("テレビのつけ方は？", "リモコンの、左上の赤いボタンを押してね。"),
+        ("ごみの日はいつ？", "ごみは私が出すから、そのままで大丈夫だよ。"),
+    ]
     var body: some View {
         List {
             Section {
-                ForEach(store.data.asks) { a in
-                    NavigationLink(value: a.id) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(a.question).font(.headline)
-                            Text(a.clips.isEmpty ? "絵と機械の声" : "ビデオ \(a.clips.count)本").font(.subheadline).foregroundColor(.secondary)
-                        }
-                    }
+                if store.data.asks.count < Self.limit {
+                    Menu {
+                        ForEach(samples, id: \.0) { x in Button(x.0) { add(x.0, x.1) } }
+                        Button { add("", "") } label: { Label("自分で言葉を決める", systemImage: "pencil") }
+                    } label: { Act(title: "新しいボタンを足す", icon: "plus.circle.fill", fill: .go, tall: 58) }
                 }
-                if store.data.asks.count < 3 {
-                    Button { store.data.asks.append(AskItem(question: "ごはんはどこ？", text: "冷蔵庫に入っているよ。温めて食べてね。")) } label: { Label("ボタンを足す", systemImage: "plus.circle.fill") }
+            } footer: { Text("親御さんがよく聞くことを、5つまで入れられます。「今日は何曜日？」は、いつも出ます。") }
+            ForEach(store.data.asks) { a in
+                Section {
+                    Card(title: a.question.isEmpty ? "(言葉がまだありません)" : a.question, sub: inside(a.clips), clip: a.clips.first) { open(a.id) } erase: { doomed = a.id }
                 }
-            } footer: { Text("親御さんがよく聞くことを、3つまで入れられます。「今日は何曜日？」は、いつも出ます。") }
+            }
         }
+        .modifier(EraseAsk(id: $doomed) { store.remove($0) })
         .navigationTitle("押すボタン").navigationBarTitleDisplayMode(.inline)
+    }
+    private func add(_ q: String, _ t: String) {
+        let a = AskItem(question: q, text: t)
+        store.data.asks.append(a)
+        open(a.id)
     }
 }
 
@@ -250,7 +355,7 @@ struct AskPage: View {
     @StateObject private var clips = ClipsModel()
     let id: UUID
     @EnvironmentObject var store: Store
-    @Environment(\.dismiss) private var dismiss
+    @State private var asking = false
     private var item: Binding<AskItem> {
         Binding(get: { store.data.asks.first { $0.id == id } ?? AskItem(question: "", text: "") },
                 set: { n in if let i = store.data.asks.firstIndex(where: { $0.id == id }) { store.data.asks[i] = n } })
@@ -258,9 +363,17 @@ struct AskPage: View {
     private var until: Binding<Int> { Binding(get: { item.wrappedValue.until ?? 18 * 60 }, set: { item.wrappedValue.until = $0 }) }
     var body: some View {
         Form {
-            Section("ボタンの言葉") { TextField("いつ帰ってくる？", text: item.question) }
+            Section {
+                HStack {
+                    TextField("例：めがねはどこ？", text: item.question).font(.title3.bold())
+                    if !item.wrappedValue.question.isEmpty {
+                        Button { item.wrappedValue.question = "" } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.secondary).frame(width: 44, height: 44) }
+                            .buttonStyle(.plain).accessibilityLabel("ボタンの言葉を消す")
+                    }
+                }
+            } header: { Text("ボタンに出す言葉") } footer: { if item.wrappedValue.question.isEmpty { Text("言葉を入れるまで、親御さんの画面には出ません。") } }
             ClipsEditor(clips: item.clips, text: item.wrappedValue.text, model: clips)
-            Section("ビデオがないときの言葉") { TextField("言葉", text: item.text, axis: .vertical).lineLimit(2...8) }
+            Words(title: "答えの言葉(ビデオがないときと、写真のとき)", text: item.text, clips: item.wrappedValue.clips, model: clips)
             Section {
                 Toggle("時間を過ぎたら、答えを変える", isOn: Binding(get: { item.wrappedValue.until != nil }, set: { item.wrappedValue.until = $0 ? 18 * 60 : nil }))
                 if item.wrappedValue.until != nil {
@@ -268,17 +381,11 @@ struct AskPage: View {
                     TextField("過ぎたあとの言葉", text: item.after, axis: .vertical).lineLimit(2...6)
                 }
             } footer: { Text("「6時に帰るよ」のビデオが、6時を過ぎてからも流れるのを防ぎます。") }
-            Section {
-                Button("このボタンを消す", role: .destructive) {
-                    let clips = item.wrappedValue.clips
-                    dismiss()
-                    store.data.asks.removeAll { $0.id == id }
-                    store.drop(clips)
-                }
-            }
+            Section { Button { asking = true } label: { Act(title: "このボタンを消す", icon: "trash.fill", fill: .erase, tall: 54) }.buttonStyle(Press()) }
         }
         .modifier(ClipsHost(clips: item.clips, model: clips))
-        .navigationTitle("押すボタン").navigationBarTitleDisplayMode(.inline)
+        .modifier(EditFrame(id: id, asking: $asking))
+        .navigationTitle("ボタンを変える").navigationBarTitleDisplayMode(.inline)
     }
 }
 

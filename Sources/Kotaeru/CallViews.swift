@@ -42,18 +42,27 @@ struct PlayView: View {
     @EnvironmentObject var store: Store
     @Environment(\.scenePhase) private var phase
     @State private var player: AVPlayer?
+    @State private var photo: UIImage?
     @State private var talker = Talker()
     @State private var over = false
 
     var body: some View {
         VStack(spacing: 14) {
             if message.recorded {
-                Text("\(store.data.childName)からのビデオ(録画です)").font(.system(size: 21, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("\(store.data.childName)からの\(message.isPhoto ? "写真" : "ビデオ(録画です)")").font(.system(size: 21, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 44).background(RoundedRectangle(cornerRadius: 14).fill(Color.cream))
             }
             if let player {
                 VideoLayer(player: player).clipShape(RoundedRectangle(cornerRadius: 18)).frame(maxHeight: .infinity)
                     .accessibilityLabel("ビデオ")
+            } else if let photo {
+                VStack(spacing: 12) {
+                    Image(uiImage: photo).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 18)).frame(maxHeight: .infinity)
+                        .accessibilityLabel("写真")
+                    if !message.text.isEmpty {
+                        Text(message.text).font(.system(size: 24, weight: .heavy)).lineLimit(5).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             } else {
                 Split { Face(talking: !over).clipShape(RoundedRectangle(cornerRadius: 18)) } b: {
                     Text(message.text).font(.system(size: 28, weight: .heavy)).lineSpacing(5).minimumScaleFactor(0.5)
@@ -75,6 +84,11 @@ struct PlayView: View {
 
     private func begin() {
         guard let c = message.clip, FileManager.default.fileExists(atPath: Store.url(c).path) else { speak(); return }
+        if message.isPhoto {
+            photo = UIImage(contentsOfFile: Store.url(c).path)
+            speak()
+            return
+        }
         Speaker.open()
         let p = AVPlayer(url: Store.url(c))
         player = p
@@ -85,7 +99,14 @@ struct PlayView: View {
             if !over, p.currentItem?.status != .readyToPlay { player = nil; speak() }
         }
     }
-    private func speak() { talker.say(message.text) { finish() } }
+    private func speak() {
+        if message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            // 言葉のない写真は、10秒見せる
+            Task { try? await Task.sleep(nanoseconds: 10_000_000_000); finish() }
+        } else {
+            talker.say(message.text) { Task { if photo != nil { try? await Task.sleep(nanoseconds: 3_000_000_000) }; finish() } }
+        }
+    }
     private func finish() {
         guard !over else { return }
         over = true

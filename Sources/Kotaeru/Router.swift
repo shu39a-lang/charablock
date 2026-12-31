@@ -6,6 +6,7 @@ struct Message: Equatable {
     var text: String
     var clip: String?
     var recorded = true
+    var isPhoto: Bool { clip.map(Store.isPhoto) ?? false }
 }
 
 enum Screen: Equatable { case stand, ring(CallItem), play(Message, CallItem?), done(CallItem) }
@@ -41,6 +42,7 @@ final class Router: ObservableObject {
         let t = Timer(timeInterval: 0.5, repeats: true) { _ in Task { @MainActor in Router.shared.tick() } }
         RunLoop.main.add(t, forMode: .common)
         clock = t
+        DispatchQueue.main.async { TouchWatch.attach() }
         tick()
     }
 
@@ -61,7 +63,13 @@ final class Router: ObservableObject {
         guard active, !frozen else { return }
         // 設定の途中では画面を描き直さない(文字の変換や、カメラの画面のじゃまをしないため)
         UIApplication.shared.isIdleTimerDisabled = store.data.ready && !settings
-        guard store.data.ready, !settings else { return }
+        guard store.data.ready else { return }
+        if settings {
+            // 親御さんが設定を開いたままにしても、声かけが止まらないよう、5分さわらなければ時計に戻る
+            if TouchWatch.somethingOpen { touched = Date() }
+            if Date().timeIntervalSince(touched) > 300 { settings = false }
+            return
+        }
         now = Date()
         switch screen {
         case .stand:
@@ -123,6 +131,10 @@ final class Router: ObservableObject {
     }
     func ask(_ a: AskItem) {
         write("「\(a.question)」を押しました")
+        guard !(a.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && a.clips.isEmpty) else {
+            go(.play(Message(text: "ごめんね、まだ答えを入れていないよ。電話で聞いてね。", recorded: false), nil))
+            return
+        }
         if let u = a.until, Plan.minutes(Date()) >= u, !a.after.isEmpty {
             go(.play(Message(text: a.after, recorded: false), nil))
         } else {

@@ -31,7 +31,7 @@ final class AllTests: XCTestCase {
     func settings() {
         let k = app.buttons["家族の設定"].firstMatch
         XCTAssert(k.waitForExistence(timeout: 12))
-        k.press(forDuration: 2.8)
+        k.tap()
         see("準備")
     }
 
@@ -50,49 +50,60 @@ final class AllTests: XCTestCase {
         see("曜日だよ")
     }
 
-    func test2_ビデオをとって見て消す() {
+    func erase(_ t: String) { tap(t); tap("はい、消します") }
+
+    func test2_ビデオと写真をとって見て消す() {
         open("ui"); settings()
-        row("声をかける時間とビデオ"); row("12:00")
-        tap("今の声(機械の声)を聞く"); see("録画です"); tap("おわる")
+        row("声をかける時間とビデオ・写真"); tap("12:00を変える")
+        tap("声を聞く"); see("録画です"); tap("おわる")
         tap("ビデオをとる"); tap("とり終わった")
         see("ビデオ1を見る")
         XCTAssertFalse(app.buttons["ビデオ2を見る"].exists, "1回で2本入った")
         tap("ビデオ1を見る"); see("録画です"); tap("おわる")
-        tap("ビデオをとる"); tap("とり終わった")
-        see("ビデオ2を見る")
-        tap("ビデオ2を消す"); tap("ビデオ1を消す")
-        see("今の声(機械の声)を聞く")
+        tap("写真をとる"); tap("とり終わった")
+        see("写真2を見る"); snap("edit_media")
+        tap("写真2を見る"); see("からの写真"); snap("play_photo"); tap("おわる")
+        tap("ビデオ1を消す"); see("写真1を見る"); tap("写真1を消す")
+        XCTAssert(app.buttons["写真1を見る"].waitForNonExistence(timeout: 5))
     }
 
-    func test3_写真アプリから選ぶ() {
-        open("ui"); settings()
-        row("声をかける時間とビデオ"); row("12:00")
-        tap("写真アプリから選ぶ")
-        let pic = app.images.matching(NSPredicate(format: "identifier CONTAINS 'PXGGridLayout' OR label CONTAINS[c] 'video' OR label CONTAINS 'ビデオ'")).firstMatch
+    func pick(_ b: String) {
+        tap(b)
+        let pic = app.images.matching(NSPredicate(format: "identifier CONTAINS 'PXGGridLayout' OR label CONTAINS[c] 'video' OR label CONTAINS[c] 'photo'")).firstMatch
         XCTAssert(pic.waitForExistence(timeout: 25), "写真の一覧が出ない")
         pic.tap()
         for t in ["Add", "追加", "Done"] where app.buttons[t].waitForExistence(timeout: 2) && app.buttons[t].isHittable { app.buttons[t].tap(); break }
-        see("ビデオ1を見る", 25)
-        XCTAssertFalse(app.buttons["ビデオ2を見る"].exists, "1回で2本入った")
+    }
+    func test3_写真アプリから選ぶ() {
+        open("ui"); settings()
+        row("声をかける時間とビデオ・写真"); tap("12:00を変える")
+        pick("ビデオを選ぶ"); see("ビデオ1を見る", 25)
+        pick("写真を選ぶ"); see("写真2を見る", 25)
+        XCTAssertFalse(app.buttons["写真3を見る"].exists, "1回で2枚入った")
     }
 
-    func test4_時間とボタンを足して消す() {
+    func test4_足す変える消す() {
         open("ui"); settings()
-        row("声をかける時間とビデオ")
-        tap("時間を足す"); row("15:00")
-        tap("月曜日")
-        tap("この時間を消す")
-        see("時間を足す")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '15:00'")).firstMatch.waitForExistence(timeout: 2))
+        row("声をかける時間とビデオ・写真"); snap("calls_list")
+        tap("新しい時間を足す"); tap("月曜日"); erase("この時間を消す")
+        see("新しい時間を足す")
+        XCTAssert(app.buttons["15:00を変える"].waitForNonExistence(timeout: 5))
+        erase("17:00を消す")
+        XCTAssert(app.buttons["17:00を変える"].waitForNonExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
+
         row("聞きたいときに押すボタン")
-        tap("ボタンを足す"); row("ごはんはどこ")
-        see("ごはんはどこ")
-        app.navigationBars.buttons.firstMatch.tap()
-        tap("ボタンを足す")
-        app.navigationBars.buttons.firstMatch.tap()
-        see("準備")
+        row("新しいボタンを足す"); tap("自分で言葉を決める")
+        let f = app.textFields["例：めがねはどこ？"]
+        XCTAssert(f.waitForExistence(timeout: 8)); snap("ask_new")
         tap("できた")
+        see("言葉がまだありません"); snap("asks_list")
+        erase("(言葉がまだありません)を消す")
+        XCTAssert(app.buttons["(言葉がまだありません)を変える"].waitForNonExistence(timeout: 5))
+        row("新しいボタンを足す"); tap("ごはんはどこ？"); tap("できた")
+        see("ごはんはどこ？を変える")
+        app.navigationBars.buttons.firstMatch.tap()
+        see("準備"); tap("できた")
         XCTAssert(app.buttons["できた"].waitForNonExistence(timeout: 8), "設定が閉じない")
         snap("asks4")
         row("ごはんはどこ"); see("冷蔵庫")

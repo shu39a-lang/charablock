@@ -36,6 +36,34 @@ final class Store: ObservableObject {
         try FileManager.default.copyItem(at: source, to: Self.url(name))
         return name
     }
+    nonisolated static func isPhoto(_ name: String) -> Bool { name.hasSuffix(".jpg") }
+    func keepPhoto(_ image: UIImage) throws -> String {
+        let k = min(1, 1600 / max(image.size.width, image.size.height, 1))
+        let size = CGSize(width: image.size.width * k, height: image.size.height * k)
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: f).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let d = small.jpegData(compressionQuality: 0.85) else { throw CocoaError(.fileWriteUnknown) }
+        let name = UUID().uuidString + ".jpg"
+        try d.write(to: Self.url(name))
+        return name
+    }
+    nonisolated static func picture(_ name: String, _ side: CGFloat) async -> UIImage? {
+        if isPhoto(name) { return UIImage(contentsOfFile: url(name).path) }
+        let g = AVAssetImageGenerator(asset: AVURLAsset(url: url(name)))
+        g.appliesPreferredTrackTransform = true
+        g.maximumSize = CGSize(width: side, height: side)
+        return (try? await g.image(at: CMTime(seconds: 0.6, preferredTimescale: 600)).image).map { UIImage(cgImage: $0) }
+    }
+    /// 声かけ・質問ボタンを、入っているビデオや写真ごと消す
+    func remove(_ id: UUID) {
+        let c = data.calls.first { $0.id == id }?.clips ?? data.asks.first { $0.id == id }?.clips ?? []
+        var d = data
+        d.calls.removeAll { $0.id == id }
+        d.asks.removeAll { $0.id == id }
+        data = d
+        drop(c)
+    }
     func drop(_ names: [String]) { for n in names { try? FileManager.default.removeItem(at: Self.url(n)) } }
 
     private func loadFace() {
@@ -44,11 +72,8 @@ final class Store: ObservableObject {
         faceName = name
         guard let name else { face = nil; return }
         Task {
-            let g = AVAssetImageGenerator(asset: AVURLAsset(url: Self.url(name)))
-            g.appliesPreferredTrackTransform = true
-            g.maximumSize = CGSize(width: 1000, height: 1000)
-            let cg = try? await g.image(at: CMTime(seconds: 0.6, preferredTimescale: 600)).image
-            if faceName == name { face = cg.map { UIImage(cgImage: $0) } }
+            let i = await Self.picture(name, 1000)
+            if faceName == name { face = i }
         }
     }
 
