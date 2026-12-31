@@ -6,6 +6,8 @@ struct Message: Equatable {
     var text: String
     var clip: String?
     var recorded = true
+    /// 写真のときは「これはビデオだよ」を読まない
+    var words: String { isPhoto ? text.replacingOccurrences(of: "これはビデオだよ。", with: "") : text }
     var isPhoto: Bool { clip.map(Store.isPhoto) ?? false }
 }
 

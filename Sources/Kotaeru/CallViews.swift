@@ -59,13 +59,13 @@ struct PlayView: View {
                 VStack(spacing: 12) {
                     Image(uiImage: photo).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 18)).frame(maxHeight: .infinity)
                         .accessibilityLabel("写真")
-                    if !message.text.isEmpty {
-                        Text(message.text).font(.system(size: 24, weight: .heavy)).lineLimit(5).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
+                    if !message.words.isEmpty {
+                        Text(message.words).font(.system(size: 24, weight: .heavy)).lineLimit(5).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             } else {
                 Split { Face(talking: !over).clipShape(RoundedRectangle(cornerRadius: 18)) } b: {
-                    Text(message.text).font(.system(size: 28, weight: .heavy)).lineSpacing(5).minimumScaleFactor(0.5)
+                    Text(message.words).font(.system(size: 28, weight: .heavy)).lineSpacing(5).minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -100,11 +100,11 @@ struct PlayView: View {
         }
     }
     private func speak() {
-        if message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if message.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // 言葉のない写真は、10秒見せる
             Task { try? await Task.sleep(nanoseconds: 10_000_000_000); finish() }
         } else {
-            talker.say(message.text) { Task { if photo != nil { try? await Task.sleep(nanoseconds: 3_000_000_000) }; finish() } }
+            talker.say(message.words) { Task { if photo != nil { try? await Task.sleep(nanoseconds: 3_000_000_000) }; finish() } }
         }
     }
     private func finish() {

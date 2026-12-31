@@ -71,7 +71,8 @@ final class AllTests: XCTestCase {
         tap(b)
         let pic = app.images.matching(NSPredicate(format: "identifier CONTAINS 'PXGGridLayout' OR label CONTAINS[c] 'video' OR label CONTAINS[c] 'photo'")).firstMatch
         XCTAssert(pic.waitForExistence(timeout: 25), "写真の一覧が出ない")
-        pic.tap()
+        sleep(3)
+        pic.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         for t in ["Add", "追加", "Done"] where app.buttons[t].waitForExistence(timeout: 2) && app.buttons[t].isHittable { app.buttons[t].tap(); break }
     }
     func test3_写真アプリから選ぶ() {

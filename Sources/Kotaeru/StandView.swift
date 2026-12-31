@@ -53,8 +53,8 @@ struct StandView: View {
         let many = list.count > 3
         let h: CGFloat = low ? (many ? 42 : 52) : one || many ? 62 : 74
         return LazyVGrid(columns: one ? [GridItem()] : [GridItem(spacing: 12), GridItem()], spacing: 12) {
-            ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, size: one ? 26 : low ? 19 : 22, height: h) } }
-            Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", size: one ? 26 : low ? 19 : 22, height: h) }
+            ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, size: one ? 26 : 19, height: h) } }
+            Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", size: one ? 26 : 19, height: h) }
         }
     }
 
