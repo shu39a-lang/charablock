@@ -64,6 +64,7 @@ workflows:
           unzip -q "$IPA_PATH" -d /tmp/matte-signature
           APP_PATH="$(find /tmp/matte-signature/Payload -maxdepth 1 -name '*.app' -print -quit)"
           test -n "$APP_PATH"
+          test "$(plutil -extract UIDeviceFamily json -o - "$APP_PATH/Info.plist")" = "[1]"  # iPhone専用
           codesign --verify --deep --strict "$APP_PATH"
           codesign -dv --verbose=4 "$APP_PATH" 2>&1 | tee /tmp/matte-signature.txt
           grep -Eq 'Authority=(Apple Distribution|iPhone Distribution)' /tmp/matte-signature.txt

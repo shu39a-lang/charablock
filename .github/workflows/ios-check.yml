@@ -22,13 +22,19 @@ jobs:
               -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tee $C.log | grep -E "error:|warning: .*Matte|BUILD" || true
             grep -q "BUILD SUCCEEDED" $C.log
           done
+      - name: Check that the app is for iPhone only
+        run: |
+          for P in dd/Build/Products/Release-iphonesimulator/Matte.app dd/Build/Products/Release-iphonesimulator/Matte.app/PlugIns/MatteWidget.appex; do
+            F=$(plutil -extract UIDeviceFamily json -o - "$P/Info.plist"); echo "UIDeviceFamily $F"
+            test "$F" = "[1]"
+          done
       - name: Screenshots
         run: |
           mkdir shots
           APP=dd/Build/Products/Debug-iphonesimulator/Matte.app
           ls "$APP/PlugIns"
           ID=com.shu39a.matte
-          for NAME in "iPhone 16e" "iPhone SE (3rd generation)"; do
+          for NAME in "iPhone 16e"; do
             U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')
             [ -z "$U" ] && continue
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
