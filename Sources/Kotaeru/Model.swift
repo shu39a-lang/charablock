@@ -59,13 +59,27 @@ struct ParentStatus: Codable, Equatable {
 }
 /// 両方のiPhoneで同じにする設定
 struct Setup: Codable, Equatable {
-    var parent: String, child: String, phone: String
+    var parent: String
+    var child: String
+    var phone: String
     var faceTime: Bool
     var calls: [CallItem]
     var asks: [AskItem]
 }
-struct SendBody: Codable, Equatable { var id: UUID, date: Date, due: Date?, text: String, clip: String? }
-struct EventBody: Codable, Equatable { var id = UUID(), date = Date(), text: String, ref: UUID?, answer: String? }
+struct SendBody: Codable, Equatable {
+    var id: UUID
+    var date: Date
+    var due: Date?
+    var text: String
+    var clip: String?
+}
+struct EventBody: Codable, Equatable {
+    var id = UUID()
+    var date = Date()
+    var text: String
+    var ref: UUID?
+    var answer: String?
+}
 
 struct LogItem: Codable, Identifiable, Equatable {
     var id = UUID()
