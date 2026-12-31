@@ -123,6 +123,8 @@ struct MatteApp: App {
         case "stop": router.screen = .stop(1)
         case "step2": StopView.demoStep2 = true; router.screen = .stop(1)
         case "heard": router.alarm(["警察", "口座"])
+        case "silent": Listener.shared.demoSilent(); router.screen = .listen
+        case "asklisten": Listener.shared.demo(); router.screen = .ask
         case "listen": Listener.shared.demo(); router.screen = .listen
         case "call": call.demoCall(); router.screen = .stop(0)
         case "clear": router.screen = .clear

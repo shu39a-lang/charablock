@@ -50,6 +50,10 @@ final class Listener: ObservableObject {
 
     @Published private(set) var running = false
     @Published private(set) var heard = ""
+    /// 10秒たっても声が聞こえてこない(スピーカーにし忘れているかもしれない)
+    @Published private(set) var silent = false
+    private var lastVoice = Date()
+    private var watch: Timer?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP"))
     private var tape: Tape?
@@ -105,8 +109,17 @@ final class Listener: ObservableObject {
         observers = [AVAudioSession.interruptionNotification, UIApplication.didEnterBackgroundNotification].map {
             n.addObserver(forName: $0, object: nil, queue: .main) { _ in Task { @MainActor in Listener.shared.stop() } }
         }
+        lastVoice = Date()
+        silent = false
+        watch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in Task { @MainActor in Listener.shared.checkSilence() } }
         recognize()
         return true
+    }
+
+    private func checkSilence() {
+        guard running, !silent, Date().timeIntervalSince(lastVoice) > 10 else { return }
+        silent = true
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 
     private func recognize() {
@@ -130,6 +143,8 @@ final class Listener: ObservableObject {
         guard running, mine == turn else { return }
         if let text, !text.isEmpty {
             heard = String(text.suffix(60))
+            lastVoice = Date()
+            if silent { silent = false }
             if detector.feed(text) {
                 let words = detector.shown, alarm = onAlarm
                 stop()
@@ -149,6 +164,9 @@ final class Listener: ObservableObject {
     func stop() {
         guard running else { return }
         running = false
+        watch?.invalidate()
+        watch = nil
+        silent = false
         turn += 1
         task?.cancel()
         task = nil
@@ -163,6 +181,7 @@ final class Listener: ObservableObject {
     }
 
     #if DEBUG
+    func demoSilent() { running = true; silent = true }
     func demo() { running = true; heard = "警視庁の田中と申します。あなたの名前で" }
     #endif
 }

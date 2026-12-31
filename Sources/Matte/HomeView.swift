@@ -68,10 +68,15 @@ struct AskView: View {
         VStack(spacing: 16) {
             if router.practice { PracticeBand() }
             if listener.running {
-                Label("家の電話の話も聞いています", systemImage: "ear.fill")
-                    .font(.system(size: 18, weight: .black)).foregroundColor(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.ink))
+                HStack(spacing: 8) {
+                    Image(systemName: "speaker.wave.3.fill").font(.system(size: 24, weight: .black)).foregroundColor(.signYellow)
+                    (Text("家の電話を ").font(.system(size: 18, weight: .black)).foregroundColor(.white)
+                        + Text("スピーカー").font(.system(size: 27, weight: .black)).foregroundColor(.signYellow)
+                        + Text(" に！").font(.system(size: 18, weight: .black)).foregroundColor(.white))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 8).padding(.horizontal, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(listener.silent ? Color.signRed : .ink))
             }
             HStack(spacing: 8) {
                 ForEach(0..<questions.count, id: \.self) { i in

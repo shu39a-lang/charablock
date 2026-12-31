@@ -365,7 +365,7 @@ struct LandlinePage: View {
             })) { Text(listenOn ? "使う" : "使わない").font(.system(size: 26, weight: .black)) }
             .padding(18).background(RoundedRectangle(cornerRadius: 16).fill(Color.signYellow.opacity(0.4)))
             Lead("使い方")
-            HowStep(n: 1, text: "家の|電話の|「スピーカー」を|押す")
+            HowStep(n: 1, text: "家の|電話の|「スピーカー」の|ボタンを|押す") { SpeakerSign() }
             HowStep(n: 2, text: "iPhoneを|電話の|そばに|置く")
             HowStep(n: 3, text: "iPhoneの|赤い|ボタンを|押す")
             Lead("ブザーが|鳴ったら、|すぐ|電話を|切る")
