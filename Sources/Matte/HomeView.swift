@@ -4,6 +4,7 @@ struct HomeView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var family: Family
     @EnvironmentObject var call: CallWatch
+    @EnvironmentObject var purchases: PurchaseStore
     @AppStorage("listenOn") private var listenOn = false
 
     var body: some View {
@@ -24,8 +25,12 @@ struct HomeView: View {
                 .buttonStyle(Press())
                 .accessibilityLabel("お金の話が来た。押して確かめる")
             Spacer(minLength: 0)
+            if let t = purchases.homeText {
+                Button { purchases.openPaywall() } label: { BigLabel(title: t, fill: .signRed, ink: .white, size: 21, height: 56) }
+                    .buttonStyle(Press())
+            }
             if listenOn {
-                Button { router.practice = false; router.praised = false; router.screen = .listen } label: { BigLabel(title: "家の電話の話を聞かせる", fill: .ink, ink: .white, size: 24, height: 64) }
+                Button { purchases.use { router.practice = false; router.praised = false; router.screen = .listen } } label: { BigLabel(title: "家の電話の話を聞かせる", fill: .ink, ink: .white, size: 24, height: 64) }
                     .buttonStyle(Press())
             }
             if let m = family.callable.first {

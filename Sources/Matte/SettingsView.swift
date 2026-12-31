@@ -70,6 +70,7 @@ enum Page: String, Hashable { case guide, movie, people, face, widget, landline,
 struct SettingsView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var family: Family
+    @EnvironmentObject var purchases: PurchaseStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @AppStorage("practiceDone") private var practiceDone = false
@@ -89,7 +90,7 @@ struct SettingsView: View {
                     step(1, .people, "電話番号を入れる", done: !family.callable.isEmpty)
                     step(2, .face, "顔と声の動画をとる", done: family.video != nil)
                     step(3, .widget, "赤いボタンを置く", done: hasWidget)
-                    Button { practiceDone = true; router.start(practice: true) } label: { stepLabel(4, "練習する", done: practiceDone) }
+                    Button { if purchases.canUse { practiceDone = true }; router.start(practice: true) } label: { stepLabel(4, "練習する", done: practiceDone) }
                 } header: { head("準備　上から順に") }
                 Section {
                     row(.landline, "ear.fill", "家の電話の話を聞かせる", "怪しい言葉が出たら、ブザーが鳴る")
@@ -99,6 +100,7 @@ struct SettingsView: View {
                 } header: { head("使いたいお宅だけ") }
                 Section {
                     PracticeToggle()
+                    Button(purchases.plan == .unlocked ? "購入済み" : "料金・購入を復元") { purchases.openPaywall() }.disabled(purchases.plan == .unlocked)
                     Link("プライバシーポリシー", destination: Self.privacy)
                     Text("声：VOICEVOX Nemo").foregroundColor(.secondary)
                 }

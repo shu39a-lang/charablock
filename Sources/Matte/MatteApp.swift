@@ -3,7 +3,7 @@ import AVFoundation
 import SwiftUI
 import UserNotifications
 
-enum Screen: Equatable { case home, ask, listen, stop(Int), clear }
+enum Screen: Equatable { case home, ask, listen, stop(Int), clear, basic }
 
 @MainActor
 final class Router: ObservableObject {
@@ -20,6 +20,18 @@ final class Router: ObservableObject {
     @Published var heard: [String] = []
 
     func start(practice: Bool = false) {
+        guard PurchaseStore.shared.canUse else {
+            if practice { PurchaseStore.shared.use { self.start(practice: true) }; return }
+            // 無料期間が終わっていても、「電話を切る→家族に電話」の案内だけは必ず出す
+            PurchaseStore.shared.showPaywall = false
+            settings = false
+            praised = false
+            self.practice = false
+            heard = []
+            screen = .basic
+            return
+        }
+        PurchaseStore.shared.showPaywall = false
         settings = false
         praised = false
         self.practice = practice
@@ -78,6 +90,7 @@ struct MatteApp: App {
     @StateObject private var router = Router.shared
     @StateObject private var family = Family.shared
     @StateObject private var call = CallWatch.shared
+    @StateObject private var purchases = PurchaseStore.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -89,15 +102,21 @@ struct MatteApp: App {
                 case .listen: ListenView()
                 case .stop(let i): StopView(reason: i)
                 case .clear: StopView(reason: nil)
+                case .basic: StopView(reason: 1, basic: true)
                 }
             }
             .environmentObject(router)
             .environmentObject(family)
             .environmentObject(call)
+            .environmentObject(purchases)
+            .task { purchases.start() }
             .preferredColorScheme(.light)
             .sheet(isPresented: $router.settings) {
-                SettingsView().environmentObject(router).environmentObject(family)
+                SettingsView().environmentObject(router).environmentObject(family).environmentObject(purchases)
             }
+            .background(Color.clear.sheet(isPresented: $purchases.showPaywall, onDismiss: { purchases.paywallClosed() }) {
+                PaywallView().environmentObject(purchases)
+            })
             .onOpenURL { if $0.host == "start" { router.start() } }
             .onReceive(NotificationCenter.default.publisher(for: Launch.note)) { _ in router.takePending() }
             .onChange(of: phase) { if $0 == .active { call.refresh(); router.takePending() } }
@@ -127,6 +146,10 @@ struct MatteApp: App {
         case "asklisten": Listener.shared.demo(); router.screen = .ask
         case "listen": Listener.shared.demo(); router.screen = .listen
         case "call": call.demoCall(); router.screen = .stop(0)
+        case "paywall": PurchaseStore.demoPlan = .notStarted; purchases.openPaywall()
+        case "new": PurchaseStore.demoPlan = .notStarted; router.praised = false
+        case "expired": PurchaseStore.demoPlan = .expired; router.praised = false
+        case "basic": PurchaseStore.demoPlan = .expired; router.start()
         case "clear": router.screen = .clear
         case "practice": router.start(practice: true); router.screen = .stop(0)
         case "settings", "poster", "machine", "guide", "movie", "people", "face", "widget", "landline", "fewer": router.settings = true

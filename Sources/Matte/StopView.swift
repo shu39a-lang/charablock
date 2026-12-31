@@ -128,6 +128,8 @@ struct MessageSheet: UIViewControllerRepresentable {
 struct StopView: View {
     /// 当てはまった質問の番号。nil なら、全部「いいえ」だった
     let reason: Int?
+    /// 無料期間のあとの、案内だけの画面(動画と声は出さない)
+    var basic = false
     @EnvironmentObject var router: Router
     @EnvironmentObject var family: Family
     @EnvironmentObject var call: CallWatch
@@ -168,7 +170,7 @@ struct StopView: View {
                         Phrase("次に、|家族に|電話して|ください").font(.system(size: 42, weight: .black)).multilineTextAlignment(.center)
                         calls
                     }
-                    FaceView(face: face)
+                    if !basic { FaceView(face: face) }
                     if first || soft {
                         Phrase(why).font(.system(size: 22, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -186,7 +188,7 @@ struct StopView: View {
         .foregroundColor(soft ? .ink : .white)
         .background((soft ? Color.signYellow : Color.signRed).ignoresSafeArea())
         .onAppear {
-            if router.heard.isEmpty { face.play() } else { face.buzzThenPlay() }
+            if basic { face.stop() } else if router.heard.isEmpty { face.play() } else { face.buzzThenPlay() }
             if !soft { UINotificationFeedbackGenerator().notificationOccurred(.error) }
             #if DEBUG
             if Self.demoStep2 { hungUp = true }
@@ -195,7 +197,7 @@ struct StopView: View {
         .onDisappear { face.stop() }
         .onChange(of: call.active) { now in
             // 相手の電話を切った瞬間に、次の画面へ進み、家族の声を流す
-            if now { face.stop() } else if !tried { hungUp = true; face.play() }
+            if now { face.stop() } else if !tried { hungUp = true; if !basic { face.play() } }
         }
         .sheet(isPresented: $message) {
             MessageSheet(to: family.callable.map(\.digits), text: "お金の話が来ました。電話をください。").ignoresSafeArea()
