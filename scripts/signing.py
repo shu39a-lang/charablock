@@ -16,6 +16,29 @@ def items(x):
     return x if isinstance(x, list) else [x]
 
 
+CONTAINER = "iCloud.com.shu39a.kotaeru"
+
+
+def profiles():
+    home = pathlib.Path.home()
+    return [p for d in ("Library/MobileDevice/Provisioning Profiles", "Library/Developer/Xcode/UserData/Provisioning Profiles")
+            for p in (home / d).glob("*.mobileprovision")]
+
+
+def read(p):
+    return plistlib.loads(subprocess.run(["security", "cms", "-D", "-i", str(p)], stdout=subprocess.PIPE, check=True).stdout)
+
+
+def lacking(title):
+    e = next((read(p)["Entitlements"] for p in profiles() if read(p).get("Name") == title), {})
+    out = []
+    if CONTAINER not in e.get("com.apple.developer.icloud-container-identifiers", []):
+        out.append("iCloud(置き場所 " + CONTAINER + ")")
+    if "aps-environment" not in e:
+        out.append("お知らせ(Push Notifications)")
+    return out
+
+
 def installed_serial():
     home = pathlib.Path.home()
     for d in ("Library/MobileDevice/Provisioning Profiles", "Library/Developer/Xcode/UserData/Provisioning Profiles"):
@@ -40,9 +63,21 @@ for bundle, name in APPS:
     else:
         found = items(asc("bundle-ids", "create", bundle, "--name", name, "--platform", "IOS"))
         print("登録しました:", bundle)
-    title = f"{name} store {serial[-8:]}"
-    if items(asc("profiles", "list", "--name", title, "--type", "IOS_APP_STORE", "--state", "ACTIVE", "--save")):
-        print("プロファイルあり:", title)
-    else:
-        asc("profiles", "create", found[0]["id"], "--certificate-ids", cert["id"], "--type", "IOS_APP_STORE", "--name", title, "--save")
-        print("プロファイルを作りました:", title)
+    title = f"{name} link {serial[-8:]}"
+    for again in (False, True):
+        have = items(asc("profiles", "list", "--name", title, "--type", "IOS_APP_STORE", "--state", "ACTIVE", "--save"))
+        if not have:
+            asc("profiles", "create", found[0]["id"], "--certificate-ids", cert["id"], "--type", "IOS_APP_STORE", "--name", title, "--save")
+            print("プロファイルを作りました:", title)
+        missing = lacking(title)
+        if not missing:
+            print("プロファイルよし:", title)
+            break
+        if again:
+            sys.exit("Appleのサイトの設定がまだです。足りないもの: " + "、".join(missing))
+        # 設定を変える前に作ったものかもしれないので、一度だけ作り直す
+        for p in items(asc("profiles", "list", "--name", title, "--type", "IOS_APP_STORE")):
+            subprocess.run(["app-store-connect", "profiles", "delete", p["id"]], check=True)
+        for f in profiles():
+            if read(f).get("Name") == title:
+                f.unlink()

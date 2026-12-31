@@ -6,15 +6,23 @@ import UserNotifications
 @MainActor
 final class Store: ObservableObject {
     static let shared = Store()
-    @Published var data: AppData { didSet { if data != oldValue { save(); if data.calls != oldValue.calls || data.child != oldValue.child { replan() } } } }
+    @Published var data: AppData { didSet { if data != oldValue { save(); if data.calls != oldValue.calls || data.child != oldValue.child { replan() }; if data.kind == .child, data.setup != oldValue.setup { Sync.shared.touch() } } } }
     /// 写真立てに出す家族の顔。ビデオの最初の場面から取る
     @Published private(set) var face: UIImage?
     @Published private(set) var notifyOff = false
 
     nonisolated static var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("clips", isDirectory: true)
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("clips" + slot, isDirectory: true)
     }
-    private let key = "data1"
+    /// 検査で、1台の中に「娘さん」と「お母さん」を別々に持つための印。ふだんは空
+    nonisolated static let slot: String = {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-slot"), a.count > i + 1 { return a[i + 1] }
+        #endif
+        return ""
+    }()
+    private let key = "data1" + Store.slot
     private var planTask: Task<Void, Never>?
     private var faceName: String?
 
@@ -63,6 +71,16 @@ final class Store: ObservableObject {
         d.asks.removeAll { $0.id == id }
         data = d
         drop(c)
+    }
+    /// どこからも使われていない、1日以上前のファイルを片付ける
+    func sweep() {
+        let d = data
+        let used = Set(d.calls.flatMap(\.clips) + d.asks.flatMap(\.clips) + (d.inbox ?? []).flatMap(\.clips) + (d.sent ?? []).compactMap(\.clip) + (d.outbox ?? []).compactMap(\.clip))
+        let all = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for f in all where !used.contains(f.lastPathComponent) {
+            let t = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()
+            if Date().timeIntervalSince(t) > 86_400 { try? FileManager.default.removeItem(at: f) }
+        }
     }
     func drop(_ names: [String]) { for n in names { try? FileManager.default.removeItem(at: Self.url(n)) } }
 
@@ -119,10 +137,17 @@ final class Store: ObservableObject {
             let s = await c.notificationSettings().authorizationStatus
             notifyOff = s != .authorized && s != .provisional
             c.removeAllPendingNotificationRequests()
+            guard data.kind != .child else { return }
             let n = UNMutableNotificationContent()
             n.title = "\(data.childName)から ビデオです"
             n.body = "ここを押すと、始まります"
             n.sound = UNNotificationSound(named: UNNotificationSoundName("ring.wav"))
+            for x in data.inbox ?? [] {
+                guard let due = x.due, due > Date() else { continue }
+                n.userInfo = ["id": x.id.uuidString]
+                let w = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: due)
+                try? await c.add(UNNotificationRequest(identifier: x.id.uuidString, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: w, repeats: false)))
+            }
             for item in data.calls where item.on {
                 var when = DateComponents()
                 when.hour = item.minutes / 60

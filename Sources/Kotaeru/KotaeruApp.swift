@@ -1,3 +1,4 @@
+import CloudKit
 import SwiftUI
 import UserNotifications
 
@@ -8,10 +9,33 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
     }
     // アプリを開いている間は、アプリの着信の画面が出るので、お知らせは出さない
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
-                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) { done([]) }
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        Task { @MainActor in
+            await Sync.shared.run()
+            done(Store.shared.data.kind == .child ? [.banner, .sound] : [])
+        }
+    }
+    func application(_ a: UIApplication, didReceiveRemoteNotification u: [AnyHashable: Any], fetchCompletionHandler done: @escaping (UIBackgroundFetchResult) -> Void) {
+        Task { @MainActor in await Sync.shared.run(); done(.newData) }
+    }
+    // 招待のリンクを押して開いたとき
+    func application(_ a: UIApplication, configurationForConnecting s: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: s.role)
+        c.delegateClass = SceneHook.self
+        return c
+    }
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
         let id = r.notification.request.content.userInfo["id"] as? String
         Task { @MainActor in Router.shared.opened(id); done() }
+    }
+}
+
+final class SceneHook: NSObject, UIWindowSceneDelegate {
+    func scene(_ s: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        if let m = options.cloudKitShareMetadata { Task { @MainActor in await Sync.shared.join(m) } }
+    }
+    func windowScene(_ w: UIWindowScene, userDidAcceptCloudKitShareWith m: CKShare.Metadata) {
+        Task { @MainActor in await Sync.shared.join(m) }
     }
 }
 
@@ -20,12 +44,13 @@ struct KotaeruApp: App {
     @UIApplicationDelegateAdaptor(Delegate.self) private var delegate
     @StateObject private var router = Router.shared
     @StateObject private var store = Store.shared
+    @StateObject private var sync = Sync.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if !store.data.ready { FirstView() } else {
+                if !store.data.ready { FirstView() } else if store.data.kind == .child { ChildHome() } else {
                     switch router.screen {
                     case .stand: StandView()
                     case .ring(let c): RingView(item: c)
@@ -35,11 +60,12 @@ struct KotaeruApp: App {
                 }
             }
             .foregroundColor(.ink)
-            .statusBarHidden(store.data.ready)
-            .persistentSystemOverlays(store.data.ready ? .hidden : .automatic)
-            .fullScreenCover(isPresented: $router.settings) { SettingsView().environmentObject(router).environmentObject(store) }
+            .statusBarHidden(store.data.ready && store.data.kind != .child)
+            .persistentSystemOverlays(store.data.ready && store.data.kind != .child ? .hidden : .automatic)
+            .fullScreenCover(isPresented: $router.settings) { SettingsView().environmentObject(router).environmentObject(store).environmentObject(sync) }
             .environmentObject(router)
             .environmentObject(store)
+            .environmentObject(sync)
             .environment(\.locale, Locale(identifier: "ja_JP"))
             .preferredColorScheme(.light)
             .onChange(of: phase) { router.phase($0) }
@@ -48,6 +74,7 @@ struct KotaeruApp: App {
                 demo()
                 #endif
                 router.start()
+                sync.wake()
             }
         }
     }
@@ -59,6 +86,7 @@ struct KotaeruApp: App {
         guard let i = a.firstIndex(of: "-demo"), a.count > i + 1 else { return }
         let mode = a[i + 1]
         if mode == "first" { store.data = AppData(); return }
+        if mode == "keep" { return }
         var d = AppData()
         d.ready = true; d.parent = "お母さん"; d.child = "さちこ"; d.phone = "090-0000-0000"
         (d.calls, d.asks) = Plan.samples(parent: d.parent, child: d.child)
@@ -69,6 +97,14 @@ struct KotaeruApp: App {
         }
         // 時刻が来たら本当に鳴るかの検査。次の「分」に予定を入れて待つ
         if mode == "live" { d.calls[0].minutes = (Plan.minutes(Date()) + 1) % 1440; d.dim = .never }
+        if a.contains("-child") {
+            d.role = .child; d.log = []
+            if a.contains("-linked") {
+                d.status = ParentStatus()
+                d.sent = [SentItem(state: "届けました。返事を待っています"), SentItem(date: Date().addingTimeInterval(-90_000), state: "「わかったよ」と返事がありました", done: true)]
+                d.log = [LogItem(text: "届いたビデオ：「わかったよ」を押しました")]
+            }
+        }
         store.data = d
         if a.contains("-land"), let w = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             w.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))

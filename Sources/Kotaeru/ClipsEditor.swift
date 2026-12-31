@@ -119,6 +119,7 @@ struct ClipsEditor: View {
     @Binding var clips: [String]
     let text: String
     @ObservedObject var model: ClipsModel
+    var limit = 99
     @EnvironmentObject var store: Store
 
     var body: some View {
@@ -131,6 +132,7 @@ struct ClipsEditor: View {
                     Button { clips.removeAll { $0 == c }; store.drop([c]) } label: { Act(title: "消す", icon: "trash.fill", fill: .erase) }.accessibilityLabel(name + "を消す")
                 }
             }
+            if clips.count < limit {
             LazyVGrid(columns: [GridItem(spacing: 10), GridItem()], spacing: 10) {
                 if ClipsModel.hasCamera {
                     Button { Task { await model.openCamera(photo: false) } } label: { Act(title: "ビデオをとる", icon: "video.fill", tall: 60) }
@@ -138,6 +140,7 @@ struct ClipsEditor: View {
                 }
                 PhotosPicker(selection: $model.video, matching: .videos, preferredItemEncoding: .current) { Act(title: "ビデオを選ぶ", icon: "film", fill: .cream, ink: .ink, tall: 60) }
                 PhotosPicker(selection: $model.photo, matching: .images) { Act(title: "写真を選ぶ", icon: "photo", fill: .cream, ink: .ink, tall: 60) }
+            }
             }
             if model.busy { HStack { ProgressView(); Text("入れています。少しお待ちください") } }
             if let p = model.problem { Text(p).foregroundColor(.red) }

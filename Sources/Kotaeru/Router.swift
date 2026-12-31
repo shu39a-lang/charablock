@@ -63,6 +63,8 @@ final class Router: ObservableObject {
 
     func tick() {
         guard active, !frozen else { return }
+        if store.data.ready { Sync.shared.poll() }
+        guard store.data.kind != .child else { UIApplication.shared.isIdleTimerDisabled = false; return }
         // 設定の途中では画面を描き直さない(文字の変換や、カメラの画面のじゃまをしないため)
         UIApplication.shared.isIdleTimerDisabled = store.data.ready && !settings
         guard store.data.ready else { return }
@@ -75,6 +77,11 @@ final class Router: ObservableObject {
         now = Date()
         switch screen {
         case .stand:
+            if let c = Plan.arrived(store.data.inbox ?? [], now: now), let i = store.data.inbox?.firstIndex(where: { $0.id == c.id }) {
+                store.data.inbox?[i].handled = now
+                ring(c)
+                return
+            }
             let due = Plan.due(store.data.calls, now: now)
             if let first = due.first {
                 for x in due { if let i = store.data.calls.firstIndex(where: { $0.id == x.item.id }) { store.data.calls[i].handled = x.at } }
@@ -88,7 +95,7 @@ final class Router: ObservableObject {
         case .ring(let c) where left == 0:
             if store.data.autoPlay { play(c) } else { missed(c) }
         case .done(let c) where now.timeIntervalSince(since) > 90:
-            write("\(Plan.time(c.minutes))のビデオ：流れたけれど、返事なし")
+            write("\(c.label)：流れたけれど、返事なし", c, "流れました。返事なし")
             go(.stand)
         default: break
         }
@@ -123,12 +130,13 @@ final class Router: ObservableObject {
         ringer.start()
     }
     private func missed(_ c: CallItem) {
-        write("\(Plan.time(c.minutes))のビデオ：まだ見ていません")
+        write("\(c.label)：まだ見ていません", c, "まだ見ていません")
         go(.stand)
-        waiting = c
+        if c.sent != true { waiting = c }
     }
     func play(_ c: CallItem) {
         waiting = nil
+        store.data.inbox?.removeAll { $0.id == c.id }
         go(.play(Message(text: c.text, clip: Plan.clip(c.clips, on: Date())), c))
     }
     func ask(_ a: AskItem) {
@@ -151,16 +159,22 @@ final class Router: ObservableObject {
     }
     func played(_ c: CallItem?) { if let c { go(.done(c)) } else { go(.stand) } }
     func ok(_ c: CallItem) {
-        write("\(Plan.time(c.minutes))のビデオ：「わかったよ」を押しました")
+        write("\(c.label)：「わかったよ」を押しました", c, "「わかったよ」と返事がありました")
         go(.stand)
     }
     func call() {
-        write("\(name)への電話のボタンを押しました")
+        write("\(name)への電話のボタンを押しました", nil, "電話")
         go(.stand)
         let d = store.data
         if let u = URL(string: (d.faceTime ? "facetime://" : "tel:") + d.digits) { UIApplication.shared.open(u) }
     }
-    private func write(_ t: String) { store.log(isTest ? "練習 " + t : t); }
+    /// 見ていないものがあれば、時計の画面に出す
+    var pending: CallItem? { waiting ?? store.data.inbox?.last { $0.handled != nil } }
+
+    private func write(_ t: String, _ c: CallItem? = nil, _ answer: String? = nil) {
+        store.log(isTest ? "練習 " + t : t)
+        if !isTest { Sync.shared.event(t, ref: c?.id, answer: answer) }
+    }
 
     // MARK: アプリの出入り
 
@@ -169,6 +183,7 @@ final class Router: ObservableObject {
         case .active:
             active = true
             store.replan()
+            Sync.shared.wake()
             tick()
         case .inactive:
             light()
@@ -182,6 +197,7 @@ final class Router: ObservableObject {
 
     /// お知らせを押して開いたとき。すぐ始める
     func opened(_ id: String?) {
+        if let c = store.data.inbox?.first(where: { $0.id.uuidString == id }) { settings = false; isTest = false; play(c); return }
         guard let c = store.data.calls.first(where: { $0.id.uuidString == id }) else { return }
         if let i = store.data.calls.firstIndex(of: c) { store.data.calls[i].handled = Date() }
         isTest = false

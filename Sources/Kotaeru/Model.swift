@@ -12,6 +12,12 @@ struct CallItem: Codable, Identifiable, Equatable {
     var changed = Date()
     /// 最後に鳴らした予定の時刻
     var handled: Date?
+    /// 離れた家族から届いた、1回だけのもの
+    var sent: Bool?
+    /// 届いたものを流す時刻。なければ、すぐ流す
+    var due: Date?
+
+    var label: String { sent == true ? "届いたビデオ" : "\(Plan.time(minutes))のビデオ" }
 }
 
 /// 親が押して聞くボタン
@@ -24,6 +30,42 @@ struct AskItem: Codable, Identifiable, Equatable {
     var until: Int?
     var after = ""
 }
+
+/// このiPhoneの役目
+enum Role: String, Codable { case solo, child, parent }
+
+/// 娘さん側に残す、送ったものの一覧
+struct SentItem: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date = Date()
+    var due: Date?
+    var text = ""
+    var clip: String?
+    var state = "届けています"
+    var done = false
+    /// iCloudに置いたときの名前
+    var cloudName: String { (due == nil ? "" : "later-") + id.uuidString }
+}
+/// まだiCloudに置けていないもの。通信が切れていても、あとで送る
+struct OutItem: Codable, Equatable {
+    var type: String
+    var name: String
+    var body: String
+    var clip: String?
+}
+struct ParentStatus: Codable, Equatable {
+    var seen = Date()
+    var charging = true
+}
+/// 両方のiPhoneで同じにする設定
+struct Setup: Codable, Equatable {
+    var parent: String, child: String, phone: String
+    var faceTime: Bool
+    var calls: [CallItem]
+    var asks: [AskItem]
+}
+struct SendBody: Codable, Equatable { var id: UUID, date: Date, due: Date?, text: String, clip: String? }
+struct EventBody: Codable, Equatable { var id = UUID(), date = Date(), text: String, ref: UUID?, answer: String? }
 
 struct LogItem: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -44,6 +86,44 @@ struct AppData: Codable, Equatable {
     var calls: [CallItem] = []
     var asks: [AskItem] = []
     var log: [LogItem] = []
+    // ここから下は、離れたiPhoneとつなぐため。前からのデータも読めるよう、全部「なくてもよい」形にする
+    var role: Role?
+    var inbox: [CallItem]?
+    var got: [UUID]?
+    var sent: [SentItem]?
+    var outbox: [OutItem]?
+    var uploaded: [String]?
+    var lastSetup: Setup?
+    var status: ParentStatus?
+
+    var kind: Role { role ?? .solo }
+    var setup: Setup {
+        Setup(parent: parent, child: child, phone: phone, faceTime: faceTime,
+              calls: calls.map { var c = $0; c.handled = nil; return c }, asks: asks)
+    }
+    /// 届いた設定を入れる。鳴らし終わった印は、こちらのものを残す
+    mutating func take(_ s: Setup) {
+        let old = Dictionary(calls.map { ($0.id, $0.handled) }, uniquingKeysWith: { a, _ in a })
+        parent = s.parent; child = s.child; phone = s.phone; faceTime = s.faceTime; asks = s.asks
+        calls = s.calls.map { var c = $0; c.handled = old[c.id] ?? nil; return c }
+        ready = true
+    }
+    /// 届いたものを受け取る。同じものが2回来ても、1回だけ
+    mutating func take(_ b: SendBody, now: Date = Date()) {
+        guard !(got ?? []).contains(b.id) else { return }
+        got = (got ?? []).suffix(200) + [b.id]
+        guard now.timeIntervalSince(b.due ?? b.date) < 3 * 86_400 else { return }
+        inbox = (inbox ?? []) + [CallItem(id: b.id, minutes: Plan.minutes(b.due ?? b.date), text: b.text, clips: b.clip.map { [$0] } ?? [], sent: true, due: b.due)]
+    }
+    /// 返事を受け取る
+    mutating func take(_ e: EventBody) {
+        guard !log.contains(where: { $0.id == e.id }) else { return }
+        log = (log + [LogItem(id: e.id, date: e.date, text: e.text)]).sorted { $0.date < $1.date }.suffix(400)
+        if let r = e.ref, let a = e.answer, let i = sent?.firstIndex(where: { $0.id == r }) {
+            sent?[i].state = a
+            if a.contains("わかったよ") || a.contains("返事なし") { sent?[i].done = true }
+        }
+    }
 
     var childName: String { child.trimmingCharacters(in: .whitespaces).isEmpty ? "家族" : child.trimmingCharacters(in: .whitespaces) }
     var digits: String {
@@ -73,6 +153,11 @@ enum Plan {
                   t > c.changed, t > (c.handled ?? .distantPast) else { return nil }
             return (c, t)
         }.sorted { $0.at > $1.at }
+    }
+
+    /// 届いたもののうち、今流すもの
+    static func arrived(_ inbox: [CallItem], now: Date) -> CallItem? {
+        inbox.first { $0.handled == nil && ($0.due ?? .distantPast) <= now }
     }
 
     static func next(_ calls: [CallItem], now: Date, cal: Calendar = .current) -> (item: CallItem, at: Date)? {

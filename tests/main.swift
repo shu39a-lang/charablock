@@ -23,3 +23,20 @@ let c = ["x", "y", "z"]
 check(Set((4...6).map { Plan.clip(c, on: d($0, 8, 0), cal: cal)! }).count == 3, "日替わり")
 check(Plan.clip([], on: d(4, 0, 0), cal: cal) == nil, "ビデオなし")
 var f = AppData(); f.phone = "０９０-1234-5678"; check(f.digits == "09012345678", "全角の番号")
+
+// 離れたiPhoneとのやりとり
+var m = AppData(); m.calls = [a]
+var s = m.setup; check(s.calls[0].handled == nil, "鳴らした印は送らない")
+s.child = "さちこ"; s.calls[0].text = "変更"; m.take(s)
+check(m.calls[0].text == "変更" && m.calls[0].handled == a.handled && m.ready, "設定が届き、印は残る")
+let one = SendBody(id: UUID(), date: d(4, 9, 0), due: nil, text: "今", clip: nil), late = SendBody(id: UUID(), date: d(4, 9, 0), due: d(5, 8, 0), text: "明日", clip: "x.mov")
+m.take(one, now: d(4, 9, 1)); m.take(one, now: d(4, 9, 1)); m.take(late, now: d(4, 9, 1))
+check(m.inbox?.count == 2, "同じものは1回だけ")
+check(Plan.arrived(m.inbox!, now: d(4, 9, 1))?.text == "今", "すぐ流す")
+m.inbox![0].handled = d(4, 9, 1)
+check(Plan.arrived(m.inbox!, now: d(4, 9, 1)) == nil && Plan.arrived(m.inbox!, now: d(5, 8, 0))?.text == "明日", "決めた時刻に流す")
+var k = AppData(); k.sent = [SentItem(id: one.id)]
+let e = EventBody(text: "見た", ref: one.id, answer: "「わかったよ」と返事"); k.take(e); k.take(e)
+check(k.log.count == 1 && k.sent![0].done, "返事が1回だけ届く")
+let old = #"{"ready":true,"parent":"母","child":"子","phone":"","faceTime":false,"autoPlay":true,"dim":"夜だけ","calls":[],"asks":[],"log":[]}"#
+check((try? JSONDecoder().decode(AppData.self, from: Data(old.utf8)))?.kind == .solo, "前のデータが読める")

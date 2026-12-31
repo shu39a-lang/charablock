@@ -29,11 +29,20 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
-        NSCameraUsageDescription: 家族のビデオをとるために使います。ビデオはiPhoneの外へ送りません。
-        NSMicrophoneUsageDescription: 家族のビデオに声を入れるために使います。声はiPhoneの外へ送りません。
+        CKSharingSupported: true
+        UIBackgroundModes: [remote-notification]
+        NSCameraUsageDescription: 家族のビデオをとるために使います。とったビデオは、つないだ家族のiPhoneにだけ届きます。
+        NSMicrophoneUsageDescription: 家族のビデオに声を入れるために使います。声は、つないだ家族のiPhoneにだけ届きます。
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    entitlements:
+      path: Generated/Kotaeru.entitlements
+      properties:
+        aps-environment: production
+        com.apple.developer.icloud-container-environment: Production
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.shu39a.kotaeru]
+        com.apple.developer.icloud-services: [CloudKit]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.shu39a.kotaeru

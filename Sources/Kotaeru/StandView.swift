@@ -30,7 +30,7 @@ struct StandView: View {
                     .foregroundColor(glow)
                     .accessibilityElement(children: .combine)
                     Group {
-                    if let w = router.waiting {
+                    if let w = router.pending {
                         Button { router.play(w) } label: { BigLabel(title: "\(store.data.childName)から\nビデオが来ています", icon: "play.fill", fill: .go, ink: .white, size: 25) }
                     } else {
                         asks

@@ -2,6 +2,21 @@ import SwiftUI
 
 /// はじめて開いたとき。家族が入れる
 struct FirstView: View {
+    @State private var role: Role?
+    var body: some View {
+        if role == nil {
+            NavigationStack {
+                RolePage(child: { role = .child }, parent: { role = .parent }, solo: { role = .solo }).navigationTitle("何度でも答えるよ")
+            }
+        } else if role == .parent {
+            NavigationStack { JoinPage().toolbar { ToolbarItem(placement: .cancellationAction) { Button("もどる") { role = nil } } } }.tint(.phone)
+        } else { NamesFirst(far: role == .child) { role = nil } }
+    }
+}
+
+struct NamesFirst: View {
+    let far: Bool
+    let back: () -> Void
     @EnvironmentObject var store: Store
     @State private var parent = "お母さん"
     @State private var child = ""
@@ -23,39 +38,52 @@ struct FirstView: View {
                         var d = store.data
                         d.parent = parent.trimmingCharacters(in: .whitespaces); d.child = name; d.phone = phone
                         (d.calls, d.asks) = Plan.samples(parent: d.parent, child: name)
-                        d.ready = true
-                        store.data = d
-                        Router.shared.settings = true
-                        Task { await store.askNotify() }
+                        if far {
+                            store.data = d
+                            Sync.shared.startChild()
+                        } else {
+                            d.ready = true
+                            store.data = d
+                            Router.shared.settings = true
+                            Task { await store.askNotify() }
+                        }
                     } label: { Text("はじめる").font(.title2.bold()).frame(maxWidth: .infinity, minHeight: 44) }
                     .disabled(name.isEmpty)
-                } footer: { Text("名前も番号もビデオも、このiPhoneの中だけに残ります。次に出る「通知」は「許可」を押してください。") }
+                } footer: { Text((far ? "名前や番号やビデオは、あなたのiCloudに置き、つないだ親御さんのiPhoneにだけ届きます。" : "名前も番号もビデオも、このiPhoneの中だけに残ります。") + "次に出る「通知」は「許可」を押してください。") }
             }
-            .navigationTitle("何度でも答えるよ")
+            .navigationTitle("はじめの準備")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("もどる", action: back) } }
         }
         .tint(.phone)
     }
 }
 
-enum Page: String, Hashable { case people, calls, asks, place, log }
+enum Page: String, Hashable { case people, calls, asks, place, log, invite, send, join, role }
 
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
+    @EnvironmentObject var sync: Sync
     @State private var path = NavigationPath()
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                Section("準備　上から順に") {
+                Section {
+                    if store.data.kind == .parent {
+                        RowLabel(icon: "link", title: "\(store.data.childName)とつながっています", sub: "中身は、ご家族のiPhoneから変えられます")
+                        if let p = sync.problem { Text(p).foregroundColor(.erase) }
+                    } else {
+                    row(.role, "link", "離れたiPhoneとつなぐ", "遠くからビデオを届けられます")
                     row(.people, "person.fill", "名前と電話番号", store.data.digits.isEmpty ? "電話番号がまだです" : store.data.childName)
                     row(.calls, "clock.fill", "声をかける時間とビデオ・写真", "1日\(store.data.calls.filter(\.on).count)回")
                     row(.asks, "questionmark.bubble.fill", "聞きたいときに押すボタン", store.data.asks.map(\.question).filter { !$0.isEmpty }.joined(separator: "、"))
+                    }
                     row(.place, "powerplug.fill", "置き方と充電", "つけたままにする方法")
                     Button { if let c = store.data.calls.first { router.ring(c, test: true) } } label: {
                         Label("今すぐ鳴らして試す", systemImage: "bell.fill").font(.headline)
                     }.disabled(store.data.calls.isEmpty)
-                }
+                } header: { Text("準備　上から順に") }
                 Section("ようす") { row(.log, "list.bullet.clipboard.fill", "見た記録", store.data.log.last?.text ?? "まだありません") }
                 Section("動き") {
                     Toggle("押さなくても、10秒で流す", isOn: $store.data.autoPlay)
@@ -67,24 +95,14 @@ struct SettingsView: View {
                     } footer: { Text("通知が切れています。アプリを閉じているときに、お知らせが出ません。") }
                 }
                 Section {
-                    Link("プライバシーポリシー", destination: URL(string: "https://github.com/shu39a-lang/charablock/blob/feature/kotaeru-1.0/PRIVACY.md")!)
+                    Link("プライバシーポリシー", destination: URL(string: "https://github.com/shu39a-lang/charablock/blob/feature/kotaeru-link/PRIVACY.md")!)
                 } footer: { Text("毎日の声かけのためのアプリです。急な病気や事故を見つけたり、知らせたりするものではありません。") }
             }
             .navigationTitle("家族の設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("できた") { router.settings = false }.bold() } }
-            .navigationDestination(for: Page.self) { p in
-                switch p {
-                case .people: PeoplePage()
-                case .calls: CallsPage { path.append($0) }
-                case .asks: AsksPage { path.append($0) }
-                case .place: PlacePage()
-                case .log: LogPage()
-                }
-            }
-            .navigationDestination(for: UUID.self) { id in
-                if store.data.calls.contains(where: { $0.id == id }) { CallPage(id: id) } else { AskPage(id: id) }
-            }
+            .navigationDestination(for: Page.self) { PageView(page: $0) { path.append($0) } }
+            .navigationDestination(for: UUID.self) { EditPage(id: $0) }
         }
         .tint(.phone)
         .onAppear {
@@ -97,16 +115,7 @@ struct SettingsView: View {
     }
 
     private func row(_ p: Page, _ icon: String, _ title: String, _ sub: String) -> some View {
-        NavigationLink(value: p) {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.title2).foregroundColor(.wood).frame(width: 34).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    if !sub.isEmpty { Text(sub).font(.subheadline).foregroundColor(.secondary).lineLimit(1) }
-                }
-            }
-            .padding(.vertical, 5)
-        }
+        NavigationLink(value: p) { RowLabel(icon: icon, title: title, sub: sub) }
     }
 }
 

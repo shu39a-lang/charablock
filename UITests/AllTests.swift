@@ -37,6 +37,7 @@ final class AllTests: XCTestCase {
 
     func test1_はじめの画面() {
         open("first")
+        tap("つながずに、この1台だけで使う")
         let f = app.textFields["さちこ"]
         XCTAssert(f.waitForExistence(timeout: 12))
         XCTAssertFalse(app.buttons["はじめる"].isEnabled)
@@ -129,5 +130,49 @@ final class AllTests: XCTestCase {
         tap("今すぐ鳴らして試す")
         see("録画です", 20)
         see("見てくれてありがとう", 60)
+    }
+
+    /// 娘さん役とお母さん役を行き来して、ビデオが届き、返事が返るまで
+    func test7_離れた2台でやりとりする() {
+        let cloud = "/tmp/kensa-" + UUID().uuidString
+        func run(_ who: String, _ mode: String) {
+            app.terminate()
+            app.launchArguments = ["-demo", mode, "-slot", who, "-fakecloud", cloud, "-fakecam", video]
+            app.launch()
+        }
+        // 娘さん：役目を決めて、招待を出す
+        run("musume", "first")
+        tap("家族(ビデオを送る人)")
+        let f = app.textFields["さちこ"]
+        XCTAssert(f.waitForExistence(timeout: 12)); f.tap(); f.typeText("Yumi")
+        tap("はじめる")
+        let ok = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if ok.waitForExistence(timeout: 8) { ok.tap() }
+        see("つなぎます"); tap("つなぐ")
+        see("招待のリンクを送る"); snap("link1_invite")
+        sleep(5)
+        // お母さん：つなぐと、娘さんの決めたボタンが出る
+        run("haha", "first")
+        tap("親御さん(置いておくiPhone)"); snap("link2_join"); tap("つなぐ")
+        see("いつ帰ってくる"); snap("link3_haha")
+        sleep(5)
+        // 娘さん：今すぐ届ける
+        run("musume", "keep")
+        see("アプリは動いています")
+        tap("ビデオや写真を届ける")
+        tap("ビデオをとる"); tap("とり終わった"); see("ビデオ1を見る"); snap("link4_send")
+        tap("今すぐ届ける")
+        see("届けました"); snap("link5_sent")
+        // 質問のボタンも足しておく
+        row("が押すボタン"); row("新しいボタンを足す"); tap("ごはんはどこ？"); tap("できた")
+        sleep(6)
+        // お母さん：何もしなくても鳴って流れる
+        run("haha", "keep")
+        see("自動で始まります", 20); snap("link6_ring")
+        see("録画です", 20); tap("おわる"); tap("わかったよ")
+        see("ごはんはどこ"); sleep(5)
+        // 娘さん：返事が届く
+        run("musume", "keep")
+        see("「わかったよ」と返事", 20); snap("link7_answer")
     }
 }
