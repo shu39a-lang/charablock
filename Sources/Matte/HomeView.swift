@@ -26,7 +26,7 @@ struct HomeView: View {
                 .accessibilityLabel("お金の話が来た。押して確かめる")
             Spacer(minLength: 0)
             if let t = purchases.homeText {
-                Button { purchases.openPaywall() } label: { BigLabel(title: t, fill: .signRed, ink: .white, size: 21, height: 56) }
+                Button { purchases.openPaywall() } label: { BigLabel(title: t, small: purchases.plan == .expired ? "2週間の無料期間が終わりました" : nil, fill: .ink, ink: .signYellow, size: 22, height: 56) }
                     .buttonStyle(Press())
             }
             if listenOn {

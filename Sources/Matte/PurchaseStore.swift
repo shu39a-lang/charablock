@@ -108,7 +108,7 @@ final class PurchaseStore: ObservableObject {
         case .unlocked: return nil
         case .notStarted: return "2週間、無料で使い始める"
         case .trial(let n): return n <= 3 ? "無料で使えるのは、あと\(n)日です" : nil
-        case .expired: return "続けて使う（無料期間が終わりました）"
+        case .expired: return "続けて使う"
         }
     }
 
