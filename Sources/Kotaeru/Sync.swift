@@ -170,9 +170,9 @@ final class Sync: ObservableObject {
                 store.data.sent?[i].state = store.data.sent?[i].due.map { stamp($0) + "に流れます" } ?? "届けました。返事を待っています"
             }
         }
-        // 見終わった古いものを片付けて、iCloudの容量を空ける
+        // 見終わった古いものを片付けて、iCloudの容量を空ける。最後の1つは、トップ画面の額に飾るので残す
         if store.data.kind == .child {
-            let old = (store.data.sent ?? []).filter { Date().timeIntervalSince($0.due ?? $0.date) > ($0.done ? 1 : 7) * 86_400 }
+            let old = (store.data.sent ?? []).dropFirst().filter { Date().timeIntervalSince($0.due ?? $0.date) > ($0.done ? 1 : 7) * 86_400 }
             if !old.isEmpty {
                 try await link.delete(old.map(\.cloudName))
                 store.data.sent?.removeAll { x in old.contains { $0.id == x.id } }

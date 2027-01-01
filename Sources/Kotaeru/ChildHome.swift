@@ -67,7 +67,7 @@ struct ChildHome: View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 8) {
                 Vase().frame(width: 54, height: 118)
-                picture
+                picture.zIndex(1)      // 明かりは額の後ろを通す
                 Lamp(on: live).frame(width: 64, height: 206)
             }
             .padding(.top, 14)
