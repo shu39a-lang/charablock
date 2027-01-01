@@ -15,6 +15,7 @@ final class AllTests: XCTestCase {
     func tap(_ t: String, _ line: UInt = #line) {
         let b = app.buttons[t].firstMatch
         XCTAssert(b.waitForExistence(timeout: 12), "ボタンがない: " + t, line: line)
+        sleep(1)
         if !b.isHittable { app.swipeUp() }
         b.tap()
     }
@@ -25,6 +26,7 @@ final class AllTests: XCTestCase {
     func row(_ t: String, _ line: UInt = #line) {
         let b = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch
         XCTAssert(b.waitForExistence(timeout: 12), "行がない: " + t, line: line)
+        sleep(1)
         if !b.isHittable { app.swipeUp() }
         b.tap()
     }
@@ -153,13 +155,13 @@ final class AllTests: XCTestCase {
         sleep(5)
         // お母さん：つなぐと、娘さんの決めたボタンが出る
         run("haha", "first")
-        tap("親御さん(置いておくiPhone)"); snap("link2_join"); tap("つなぐ")
+        tap("親御さん(ビデオを見る人)"); snap("link2_join"); tap("つなぐ")
         see("いつ帰ってくる"); snap("link3_haha")
         sleep(5)
         // 娘さん：今すぐ届ける
         run("musume", "keep")
         see("アプリは動いています")
-        tap("ビデオや写真を届ける")
+        tap("ビデオを届ける")
         tap("ビデオをとる"); tap("とり終わった"); see("ビデオ1を見る"); snap("link4_send")
         tap("今すぐ届ける")
         see("届けました"); snap("link5_sent")
@@ -174,10 +176,17 @@ final class AllTests: XCTestCase {
         // 娘さん：返事が届く
         run("musume", "keep")
         see("「わかったよ」と返事", 20); snap("link7_answer")
+        // 写真・ことば・届けたもの・設定も開ける
+        func back() { app.navigationBars.buttons.firstMatch.tap(); see("の画面を見る") }
+        tap("写真を届ける"); see("写真をとる"); XCTAssertFalse(app.buttons["ビデオをとる"].exists); snap("home_photo"); back()
+        tap("ことばを届ける"); see("届ける言葉"); snap("home_words"); back()
+        row("件"); see("「わかったよ」と返事"); snap("home_sent"); back()
+        row("名前・つなぐ・置き方"); see("名前と電話番号"); snap("home_setup"); back()
+        app.swipeDown()
         // お母さんの画面を見本で見て、もどれる
         row("の画面を見る"); see("今日は何曜日"); snap("link8_peek")
         row("今日は何曜日"); see("曜日だよ"); tap("おわる")
-        row("もとの画面にもどる"); see("ビデオや写真を届ける"); snap("link9_back")
+        row("もとの画面にもどる"); see("ビデオを届ける"); snap("link9_back")
     }
 
     func test8_つなぐ前に1台の形へ戻せる() {
@@ -185,7 +194,6 @@ final class AllTests: XCTestCase {
         app.launchArguments = ["-demo", "ui", "-child", "-slot", "modoru", "-fakecloud", cloud]
         app.launch()
         see("つなぎます"); snap("child_first")
-        app.swipeUp(); app.swipeUp()
         tap("つながずに、この1台だけで使う"); tap("はい")
         see("今日は何曜日"); see("家族の設定"); snap("child_solo")
     }

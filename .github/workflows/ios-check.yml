@@ -49,10 +49,14 @@ jobs:
           xcrun simctl io "$U" screenshot shots/many.png
           xcrun simctl launch --terminate-running-process "$U" $ID -demo stand -many -land; sleep 6
           xcrun simctl io "$U" screenshot shots/land_many.png
-          for M in home send; do
+          for M in home send photo words setup sent; do
             xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -child -linked -slot shots -fakecloud /tmp/cloud-shots; sleep 6
             xcrun simctl io "$U" screenshot "shots/child_$M.png"
           done
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo home -child -linked -asleep -video "$PWD/tests/video.mp4" -slot shots -fakecloud /tmp/cloud-shots; sleep 6
+          xcrun simctl io "$U" screenshot shots/child_asleep.png
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo home -child -slot shots -fakecloud /tmp/cloud-shots; sleep 6
+          xcrun simctl io "$U" screenshot shots/child_unlinked.png
           # 予定の時刻に本当に鳴り、10秒後に自動で流れ、返事の画面まで進むか
           while [ $(date +%-S) -gt 35 ]; do sleep 1; done
           xcrun simctl launch --terminate-running-process "$U" $ID -demo live -video "$PWD/tests/video.mp4"

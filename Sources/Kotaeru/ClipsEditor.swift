@@ -120,6 +120,8 @@ struct ClipsEditor: View {
     let text: String
     @ObservedObject var model: ClipsModel
     var limit = 99
+    /// ビデオだけ・写真だけにするとき
+    var only: SendKind?
     @EnvironmentObject var store: Store
 
     var body: some View {
@@ -135,11 +137,11 @@ struct ClipsEditor: View {
             if clips.count < limit {
             LazyVGrid(columns: [GridItem(spacing: 10), GridItem()], spacing: 10) {
                 if ClipsModel.hasCamera {
-                    Button { Task { await model.openCamera(photo: false) } } label: { Act(title: "ビデオをとる", icon: "video.fill", tall: 60) }
-                    Button { Task { await model.openCamera(photo: true) } } label: { Act(title: "写真をとる", icon: "camera.fill", tall: 60) }
+                    if only != .photo { Button { Task { await model.openCamera(photo: false) } } label: { Act(title: "ビデオをとる", icon: "video.fill", tall: 60) } }
+                    if only != .video { Button { Task { await model.openCamera(photo: true) } } label: { Act(title: "写真をとる", icon: "camera.fill", tall: 60) } }
                 }
-                PhotosPicker(selection: $model.video, matching: .videos, preferredItemEncoding: .current) { Act(title: "ビデオを選ぶ", icon: "film", fill: .cream, ink: .ink, tall: 60) }
-                PhotosPicker(selection: $model.photo, matching: .images) { Act(title: "写真を選ぶ", icon: "photo", fill: .cream, ink: .ink, tall: 60) }
+                if only != .photo { PhotosPicker(selection: $model.video, matching: .videos, preferredItemEncoding: .current) { Act(title: "ビデオを選ぶ", icon: "film", fill: .cream, ink: .ink, tall: 60) } }
+                if only != .video { PhotosPicker(selection: $model.photo, matching: .images) { Act(title: "写真を選ぶ", icon: "photo", fill: .cream, ink: .ink, tall: 60) } }
             }
             }
             if model.busy { HStack { ProgressView(); Text("入れています。少しお待ちください") } }
@@ -148,8 +150,8 @@ struct ClipsEditor: View {
                 Text("カメラかマイクが許可されていません。下のボタンから、両方をオンにしてください。").foregroundColor(.red)
                 Button("iPhoneの設定を開く") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
             }
-        } header: { Text("ビデオ・写真") } footer: {
-            Text(clips.count > 1 ? "2つ以上入っているので、日替わりで1つずつ流れます。" : "ビデオは、最初に「これはビデオだよ」と言ってから話すと、親御さんがとまどいにくくなります。写真のときは、下の言葉を機械の声で読みます。")
+        } header: { Text(only?.rawValue ?? "ビデオ・写真") } footer: {
+            Text(clips.count > 1 ? "2つ以上入っているので、日替わりで1つずつ流れます。" : only == .video ? "最初に「これはビデオだよ」と言ってから話すと、親御さんがとまどいにくくなります。" : only == .photo ? "下に言葉を入れると、機械の声で読みます。" : "ビデオは、最初に「これはビデオだよ」と言ってから話すと、親御さんがとまどいにくくなります。写真のときは、下の言葉を機械の声で読みます。")
         }
         .buttonStyle(Press())
     }

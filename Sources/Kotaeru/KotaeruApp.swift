@@ -112,8 +112,9 @@ struct KotaeruApp: App {
         if a.contains("-child") {
             d.role = .child; d.log = []
             if a.contains("-linked") {
-                d.status = ParentStatus()
+                d.status = ParentStatus(seen: Date().addingTimeInterval(a.contains("-asleep") ? -7200 : 0))
                 d.sent = [SentItem(state: "届けました。返事を待っています"), SentItem(date: Date().addingTimeInterval(-90_000), state: "「わかったよ」と返事がありました", done: true)]
+                if let v = d.calls[0].clips.first { d.sent?.remove(at: 0); d.sent?[0].clip = v }
                 d.log = [LogItem(text: "届いたビデオ：「わかったよ」を押しました")]
             }
         }
