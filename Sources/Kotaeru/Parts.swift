@@ -22,6 +22,8 @@ struct BigLabel: View {
     var ink = Color.ink
     var size: CGFloat = 28
     var height: CGFloat = 84
+    /// 白い所に置くときの、ふち
+    var edge = false
     var body: some View {
         HStack(spacing: 12) {
             if let icon { Image(systemName: icon).accessibilityHidden(true) }
@@ -33,6 +35,7 @@ struct BigLabel: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: height)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill))
+        .overlay { if edge { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.wood.opacity(0.45), lineWidth: 2) } }
         .contentShape(Rectangle())
     }
 }

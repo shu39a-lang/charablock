@@ -172,6 +172,9 @@ final class AllTests: XCTestCase {
         run("haha", "keep")
         see("自動で始まります", 20); snap("link6_ring")
         see("録画です", 20); tap("おわる"); tap("わかったよ")
+        see("から届いたビデオ"); snap("haha_after")
+        tap("これまでに届いたもの"); see("もどる"); snap("haha_past")
+        row("から届いたビデオ"); see("録画です"); tap("おわる"); tap("もどる")
         see("ごはんはどこ"); sleep(5)
         // 娘さん：返事が届く
         run("musume", "keep")

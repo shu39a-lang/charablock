@@ -75,7 +75,7 @@ final class Store: ObservableObject {
     /// どこからも使われていない、1日以上前のファイルを片付ける
     func sweep() {
         let d = data
-        let used = Set(d.calls.flatMap(\.clips) + d.asks.flatMap(\.clips) + (d.inbox ?? []).flatMap(\.clips) + (d.sent ?? []).compactMap(\.clip) + (d.outbox ?? []).compactMap(\.clip))
+        let used = Set(d.calls.flatMap(\.clips) + d.asks.flatMap(\.clips) + (d.inbox ?? []).flatMap(\.clips) + (d.kept ?? []).flatMap(\.clips) + (d.sent ?? []).compactMap(\.clip) + (d.outbox ?? []).compactMap(\.clip))
         let all = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for f in all where !used.contains(f.lastPathComponent) {
             let t = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()

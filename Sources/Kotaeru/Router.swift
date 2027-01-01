@@ -11,7 +11,7 @@ struct Message: Equatable {
     var isPhoto: Bool { clip.map(Store.isPhoto) ?? false }
 }
 
-enum Screen: Equatable { case stand, ring(CallItem), play(Message, CallItem?), done(CallItem) }
+enum Screen: Equatable { case stand, past, ring(CallItem), play(Message, CallItem?), done(CallItem) }
 
 @MainActor
 final class Router: ObservableObject {
@@ -33,6 +33,7 @@ final class Router: ObservableObject {
     private var bright: CGFloat?
     private var active = true
     private var isTest = false
+    private var fromPast = false
     private var store: Store { .shared }
     private var name: String { store.data.childName }
     var frozen = false     // 画面写真をとるとき
@@ -85,9 +86,10 @@ final class Router: ObservableObject {
         }
         now = Date()
         switch screen {
-        case .stand:
+        case .stand, .past:
             if let c = Plan.arrived(store.data.inbox ?? [], now: now), let i = store.data.inbox?.firstIndex(where: { $0.id == c.id }) {
                 store.data.inbox?[i].handled = now
+                store.data.record(c)
                 ring(c)
                 return
             }
@@ -95,6 +97,11 @@ final class Router: ObservableObject {
             if let first = due.first {
                 for x in due { if let i = store.data.calls.firstIndex(where: { $0.id == x.item.id }) { store.data.calls[i].handled = x.at } }
                 if now.timeIntervalSince(first.at) < 90 { ring(first.item) } else { waiting = first.item }
+                return
+            }
+            if screen == .past {
+                // 見終わって、そのまま置いたときは、時計に戻す
+                if now.timeIntervalSince(touched) > 120 { go(.stand) }
                 return
             }
             check()
@@ -145,6 +152,7 @@ final class Router: ObservableObject {
     }
     func play(_ c: CallItem) {
         waiting = nil
+        store.data.record(c)
         store.data.inbox?.removeAll { $0.id == c.id }
         go(.play(Message(text: c.text, clip: Plan.clip(c.clips, on: Date())), c))
     }
@@ -166,7 +174,19 @@ final class Router: ObservableObject {
         f.dateFormat = "M月d日、EEEE"
         go(.play(Message(text: "今日は、\(f.string(from: Date()))だよ。", recorded: false), nil))
     }
-    func played(_ c: CallItem?) { if let c { go(.done(c)) } else { go(.stand) } }
+    func played(_ c: CallItem?) {
+        let back = fromPast
+        fromPast = false
+        if let c { go(.done(c)) } else { go(back ? .past : .stand) }
+    }
+    /// 届いたものの一覧を開く・閉じる
+    func past(_ on: Bool) { go(on ? .past : .stand) }
+    /// 前に届いたものを、もう一度見る。まだ見ていないものなら、返事もできる形で始める
+    func again(_ c: CallItem) {
+        if let p = pending, p.id == c.id { play(p); return }
+        fromPast = screen == .past
+        go(.play(Message(text: c.text, clip: c.clips.first), nil))
+    }
     func ok(_ c: CallItem) {
         write("\(c.label)：「わかったよ」を押しました", c, "「わかったよ」と返事がありました")
         go(.stand)

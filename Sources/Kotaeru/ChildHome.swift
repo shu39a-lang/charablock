@@ -193,7 +193,7 @@ private struct Snap: View {
     }
 }
 
-private struct Vase: View {
+struct Vase: View {
     var body: some View {
         Canvas { c, s in
             func stem(_ x: CGFloat, _ y: CGFloat) -> Path { Path { $0.move(to: CGPoint(x: 27, y: 74)); $0.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: 27, y: y + 20)) } }
@@ -207,7 +207,7 @@ private struct Vase: View {
 }
 
 /// アプリが動いている間だけ、明かりがつく
-private struct Lamp: View {
+struct Lamp: View {
     let on: Bool
     var body: some View {
         Canvas { c, s in

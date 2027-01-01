@@ -17,6 +17,9 @@ struct CallItem: Codable, Identifiable, Equatable {
     /// 届いたものを流す時刻。なければ、すぐ流す
     var due: Date?
 
+    /// 届いた日時(時刻を決めて流すものは、その時刻)
+    var at: Date { due ?? changed }
+
     var label: String { sent == true ? "届いたビデオ" : "\(Plan.time(minutes))のビデオ" }
 }
 
@@ -103,6 +106,8 @@ struct AppData: Codable, Equatable {
     // ここから下は、離れたiPhoneとつなぐため。前からのデータも読めるよう、全部「なくてもよい」形にする
     var role: Role?
     var inbox: [CallItem]?
+    /// 届いて、もう出したもの。あとから見返せるように残す。古い順
+    var kept: [CallItem]?
     var got: [UUID]?
     var sent: [SentItem]?
     var outbox: [OutItem]?
@@ -126,8 +131,22 @@ struct AppData: Codable, Equatable {
     mutating func take(_ b: SendBody, now: Date = Date()) {
         guard !(got ?? []).contains(b.id) else { return }
         got = (got ?? []).suffix(200) + [b.id]
-        guard now.timeIntervalSince(b.due ?? b.date) < 3 * 86_400 else { return }
-        inbox = (inbox ?? []) + [CallItem(id: b.id, minutes: Plan.minutes(b.due ?? b.date), text: b.text, clips: b.clip.map { [$0] } ?? [], sent: true, due: b.due)]
+        let c = CallItem(id: b.id, minutes: Plan.minutes(b.due ?? b.date), text: b.text, clips: b.clip.map { [$0] } ?? [], changed: b.date, sent: true, due: b.due)
+        // 3日より前のものは、鳴らさずに「届いたもの」へ入れる
+        guard now.timeIntervalSince(c.at) < 3 * 86_400 else { record(c); return }
+        inbox = (inbox ?? []) + [c]
+    }
+    /// 「届いたもの」に残す。新しい30個まで
+    mutating func record(_ c: CallItem) {
+        guard c.sent == true, !(kept ?? []).contains(where: { $0.id == c.id }) else { return }
+        kept = ((kept ?? []) + [c]).sorted { $0.at < $1.at }.suffix(30)
+    }
+    /// 届いたもの。新しい順。家族のiPhoneで見本を見るときは、届けたものから作る
+    func received(now: Date = Date()) -> [CallItem] {
+        guard kind == .child else { return (kept ?? []).reversed() }
+        return (sent ?? []).filter { ($0.due ?? .distantPast) <= now }.map {
+            CallItem(id: $0.id, minutes: 0, text: $0.text, clips: $0.clip.map { [$0] } ?? [], changed: $0.date, sent: true, due: $0.due)
+        }.sorted { $0.at > $1.at }
     }
     /// 返事を受け取る
     mutating func take(_ e: EventBody) {

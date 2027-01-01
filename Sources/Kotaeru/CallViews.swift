@@ -9,11 +9,11 @@ struct RingView: View {
     @State private var tilt = false
     var body: some View {
         Split {
-            Frame(photo: store.face).rotationEffect(.degrees(still ? 0 : tilt ? 2.5 : -2.5))
+            Group { if item.sent == true { GiftFrame(item: item) } else { Frame(photo: store.face) } }.rotationEffect(.degrees(still ? 0 : tilt ? 2.5 : -2.5))
                 .onAppear { withAnimation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true)) { tilt = true } }
         } b: {
             VStack(spacing: 16) {
-                Text("\(store.data.childName)から\nビデオです").font(.system(size: 42, weight: .black)).multilineTextAlignment(.center).minimumScaleFactor(0.6)
+                Text("\(store.data.childName)から\n\(item.sent == true ? item.kindName : "ビデオ")です").font(.system(size: 42, weight: .black)).multilineTextAlignment(.center).minimumScaleFactor(0.6)
                 Button { router.play(item) } label: { BigLabel(title: "見る", icon: "play.fill", fill: .go, ink: .white, size: 40, height: 112) }
                 if store.data.autoPlay { Text("あと\(router.left)秒で、自動で始まります").font(.system(size: 20, weight: .bold)).monospacedDigit() }
             }
@@ -49,7 +49,7 @@ struct PlayView: View {
     var body: some View {
         VStack(spacing: 14) {
             if message.recorded {
-                Text("\(store.data.childName)からの\(message.isPhoto ? "写真" : "ビデオ(録画です)")").font(.system(size: 21, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("\(store.data.childName)からの\(message.isPhoto ? "写真" : message.clip == nil && !message.text.contains("ビデオ") ? "ことば" : "ビデオ(録画です)")").font(.system(size: 21, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 44).background(RoundedRectangle(cornerRadius: 14).fill(Color.cream))
             }
             if let player {
@@ -119,7 +119,7 @@ struct DoneView: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var store: Store
     var body: some View {
-        Split { Frame(photo: store.face) } b: {
+        Split { if item.sent == true { GiftFrame(item: item) } else { Frame(photo: store.face) } } b: {
             VStack(spacing: 14) {
                 Text("見てくれてありがとう").font(.system(size: 32, weight: .black)).lineLimit(1).minimumScaleFactor(0.6)
                 Button { router.ok(item) } label: { BigLabel(title: "わかったよ", icon: "checkmark", fill: .go, ink: .white, size: 34, height: 96) }

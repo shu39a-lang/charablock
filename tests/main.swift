@@ -35,6 +35,12 @@ check(m.inbox?.count == 2, "同じものは1回だけ")
 check(Plan.arrived(m.inbox!, now: d(4, 9, 1))?.text == "今", "すぐ流す")
 m.inbox![0].handled = d(4, 9, 1)
 check(Plan.arrived(m.inbox!, now: d(4, 9, 1)) == nil && Plan.arrived(m.inbox!, now: d(5, 8, 0))?.text == "明日", "決めた時刻に流す")
+m.record(m.inbox![0]); m.record(m.inbox![0]); m.record(m.inbox![1])
+check(m.received().map(\.text) == ["明日", "今"], "届いたものが、新しい順に1つずつ残る")
+m.take(SendBody(id: UUID(), date: d(1, 9, 0), due: nil, text: "古い", clip: nil), now: d(6, 9, 0))
+check(m.inbox?.count == 2 && m.received().last?.text == "古い", "3日より前のものは、鳴らずに残る")
+var z = AppData(); z.role = .child; z.sent = [SentItem(date: d(4, 9, 0), text: "あ"), SentItem(date: d(4, 9, 0), due: d(5, 9, 0), text: "い")]
+check(z.received(now: d(4, 10, 0)).map(\.text) == ["あ"], "見本には、まだ流していないものを出さない")
 var k = AppData(); k.sent = [SentItem(id: one.id)]
 let e = EventBody(text: "見た", ref: one.id, answer: "「わかったよ」と返事"); k.take(e); k.take(e)
 check(k.log.count == 1 && k.sent![0].done, "返事が1回だけ届く")

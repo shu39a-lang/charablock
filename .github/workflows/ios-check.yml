@@ -57,6 +57,18 @@ jobs:
           xcrun simctl io "$U" screenshot shots/child_asleep.png
           xcrun simctl launch --terminate-running-process "$U" $ID -demo home -child -slot shots -fakecloud /tmp/cloud-shots; sleep 6
           xcrun simctl io "$U" screenshot shots/child_unlinked.png
+          for M in stand past dark; do
+            xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -got -video "$PWD/tests/video.mp4" -slot got -fakecloud /tmp/cloud-got; sleep 6
+            xcrun simctl io "$U" screenshot "shots/got_$M.png"
+          done
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo stand -gotwords -slot got -fakecloud /tmp/cloud-got; sleep 6
+          xcrun simctl io "$U" screenshot shots/got_words.png
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo stand -got -many -slot got -fakecloud /tmp/cloud-got; sleep 6
+          xcrun simctl io "$U" screenshot shots/got_many.png
+          for M in stand past; do
+            xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -got -land -slot got -fakecloud /tmp/cloud-got; sleep 6
+            xcrun simctl io "$U" screenshot "shots/got_land_$M.png"
+          done
           # 予定の時刻に本当に鳴り、10秒後に自動で流れ、返事の画面まで進むか
           while [ $(date +%-S) -gt 35 ]; do sleep 1; done
           xcrun simctl launch --terminate-running-process "$U" $ID -demo live -video "$PWD/tests/video.mp4"

@@ -85,6 +85,7 @@ struct KotaeruApp: App {
     @ViewBuilder private var stage: some View {
         switch router.screen {
         case .stand: StandView()
+        case .past: PastView()
         case .ring(let c): RingView(item: c)
         case .play(let m, let c): PlayView(message: m) { router.played(c) }.id(c?.id)
         case .done(let c): DoneView(item: c)
@@ -118,6 +119,18 @@ struct KotaeruApp: App {
                 d.log = [LogItem(text: "届いたビデオ：「わかったよ」を押しました")]
             }
         }
+        if a.contains("-got") || a.contains("-gotwords") {
+            func item(_ h: Double, _ t: String, _ c: String?) -> CallItem { CallItem(minutes: 0, text: t, clips: c.map { [$0] } ?? [], changed: Date().addingTimeInterval(-h * 3600), sent: true) }
+            let pic = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1200)).image { c in
+                UIColor(red: 0.55, green: 0.8, blue: 0.93, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 900, height: 1200))
+                UIColor(red: 1, green: 0.93, blue: 0.7, alpha: 1).setFill(); c.cgContext.fillEllipse(in: CGRect(x: 560, y: 330, width: 190, height: 190))
+                UIColor(red: 0.45, green: 0.7, blue: 0.47, alpha: 1).setFill(); c.cgContext.fillEllipse(in: CGRect(x: -300, y: 700, width: 1100, height: 900))
+                UIColor(red: 0.25, green: 0.52, blue: 0.35, alpha: 1).setFill(); c.cgContext.fillEllipse(in: CGRect(x: 200, y: 820, width: 1200, height: 900))
+            }
+            let words = item(a.contains("-gotwords") ? 0.2 : 5, "お母さん、今日は寒いから、あたたかくしてね。夕方に電話するよ。", nil)
+            d.role = .parent
+            d.kept = [item(50, "", d.calls[0].clips.first), item(26, "公園の写真だよ。", try? store.keepPhoto(pic)), words, item(1, "散歩で見つけた景色だよ。", try? store.keepPhoto(pic))].sorted { $0.at < $1.at }
+        }
         store.data = d
         if a.contains("-land"), let w = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             w.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
@@ -126,6 +139,7 @@ struct KotaeruApp: App {
         switch mode {
         case "ui": break
         case "stand": router.show(.stand)
+        case "past": router.show(.past)
         case "waiting": router.show(.stand, waiting: c)
         case "dark": router.show(.stand, dark: true)
         case "ring": router.show(.ring(c))
