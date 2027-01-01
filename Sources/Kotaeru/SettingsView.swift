@@ -6,7 +6,7 @@ struct FirstView: View {
     var body: some View {
         if role == nil {
             NavigationStack {
-                RolePage(child: { role = .child }, parent: { role = .parent }, solo: { role = .solo }).navigationTitle("何度でも答えるよ")
+                RolePage(child: { role = .child }, parent: { role = .parent }, solo: { role = .solo }).navigationTitle("顔みせるね")
             }
         } else if role == .parent {
             NavigationStack { JoinPage().toolbar { ToolbarItem(placement: .cancellationAction) { Button("もどる") { role = nil } } } }.tint(.phone)

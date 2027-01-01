@@ -1,4 +1,4 @@
-# 何度でも答えるよ (iPhone)
+# 顔みせるね (iPhone)
 
 決まった時間に電話のように鳴り、家族のビデオが流れる、親御さん向けの置き型アプリ。
 - `Sources/Kotaeru/Model.swift` 時間の計算(`tests/main.swift` で検査)

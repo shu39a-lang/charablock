@@ -159,7 +159,7 @@ final class CloudKitLink: CloudLink {
             let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone)
             if let old = try? await db.record(for: id) as? CKShare, let u = old.url { return u }
             let s = CKShare(recordZoneID: zone)
-            s[CKShare.SystemFieldKey.title] = "何度でも答えるよ" as CKRecordValue
+            s[CKShare.SystemFieldKey.title] = "顔みせるね" as CKRecordValue
             s.publicPermission = .readWrite
             for x in try await db.modifyRecords(saving: [s], deleting: []).saveResults.values {
                 if let u = (try x.get() as? CKShare)?.url { return u }

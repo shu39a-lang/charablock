@@ -26,7 +26,7 @@ targets:
       path: Generated/Kotaeru-Info.plist
       properties:
         CFBundleDevelopmentRegion: ja
-        CFBundleDisplayName: 何度でも答えるよ
+        CFBundleDisplayName: 顔みせるね
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false

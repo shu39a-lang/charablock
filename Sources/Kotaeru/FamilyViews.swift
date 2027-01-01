@@ -76,7 +76,7 @@ struct InvitePage: View {
                     if let q = qr(url) { Image(uiImage: q).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 230).frame(maxWidth: .infinity).accessibilityLabel("招待の四角い模様") }
                 }
                 Section {
-                    ShareLink(item: url, message: Text("「何度でも答えるよ」の招待です。アプリを入れてから、このリンクを押してください。")) { Act(title: "招待のリンクを送る", icon: "square.and.arrow.up", tall: 58) }.buttonStyle(Press())
+                    ShareLink(item: url, message: Text("「顔みせるね」の招待です。アプリを入れてから、このリンクを押してください。")) { Act(title: "招待のリンクを送る", icon: "square.and.arrow.up", tall: 58) }.buttonStyle(Press())
                 } header: { Text("離れているとき") } footer: {
                     Text("「メッセージ」で送るのがおすすめです。LINEで送ってアプリが開かないときは、リンクをコピーして、\(parent)のアプリの「ペースト」を押してもらいます。このリンクを知っている人は中身を見られるので、\(parent)だけに送ってください。")
                 }
