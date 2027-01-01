@@ -47,7 +47,8 @@ check(q.expired(now: d(8, 8, 59)).isEmpty && q.expired(now: d(8, 9, 1)) == [q.se
 let gone = q.sent![2].cloudName; q.outbox = [OutItem(type: "Item", name: gone, body: "", clip: nil)]
 q.erase(sent: [q.sent![2].id]); q.erase(sent: [UUID()])
 check(q.sent!.count == 2 && q.outbox!.isEmpty && q.trash! == [gone], "消すと、送るのもやめて、iCloudから消す印が残る")
-var y = AppData(), w = AppData(); y.askDay = false; w.take(y.setup); check(w.askDay == false && AppData().setup.askDay == nil, "曜日のボタンを出すかも届く")
+var y = AppData(), w = AppData(); y.asks = [AskItem(question: "今日は何曜日？", text: "", day: true)]; w.take(y.setup); check(w.asks.first?.day == true, "曜日のボタンも届く")
+y.asks = []; w.take(y.setup); check(w.asks.isEmpty, "消すと、親御さん側からも消える")
 var k = AppData(); k.sent = [SentItem(id: one.id)]
 let e = EventBody(text: "見た", ref: one.id, answer: "「わかったよ」と返事"); k.take(e); k.take(e)
 check(k.log.count == 1 && k.sent![0].done, "返事が1回だけ届く")

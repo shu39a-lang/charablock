@@ -32,6 +32,8 @@ struct AskItem: Codable, Identifiable, Equatable {
     /// この時刻を過ぎたら、ビデオではなく after の言葉で答える
     var until: Int?
     var after = ""
+    /// その日の日付と曜日を答えるボタン
+    var day: Bool?
 }
 
 /// このiPhoneの役目
@@ -68,7 +70,6 @@ struct Setup: Codable, Equatable {
     var faceTime: Bool
     var calls: [CallItem]
     var asks: [AskItem]
-    var askDay: Bool?
 }
 struct SendBody: Codable, Equatable {
     var id: UUID
@@ -105,8 +106,6 @@ struct AppData: Codable, Equatable {
     var asks: [AskItem] = []
     var log: [LogItem] = []
     // ここから下は、離れたiPhoneとつなぐため。前からのデータも読めるよう、全部「なくてもよい」形にする
-    /// 「今日は何曜日？」のボタンを出すか。なければ、出す
-    var askDay: Bool?
     var role: Role?
     var inbox: [CallItem]?
     /// 届いて、もう出したもの。あとから見返せるように残す。古い順
@@ -123,12 +122,12 @@ struct AppData: Codable, Equatable {
     var kind: Role { role ?? .solo }
     var setup: Setup {
         Setup(parent: parent, child: child, phone: phone, faceTime: faceTime,
-              calls: calls.map { var c = $0; c.handled = nil; return c }, asks: asks, askDay: askDay)
+              calls: calls.map { var c = $0; c.handled = nil; return c }, asks: asks)
     }
     /// 届いた設定を入れる。鳴らし終わった印は、こちらのものを残す
     mutating func take(_ s: Setup) {
         let old = Dictionary(calls.map { ($0.id, $0.handled) }, uniquingKeysWith: { a, _ in a })
-        parent = s.parent; child = s.child; phone = s.phone; faceTime = s.faceTime; asks = s.asks; askDay = s.askDay
+        parent = s.parent; child = s.child; phone = s.phone; faceTime = s.faceTime; asks = s.asks
         calls = s.calls.map { var c = $0; c.handled = old[c.id] ?? nil; return c }
         ready = true
     }

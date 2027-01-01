@@ -158,6 +158,7 @@ final class Router: ObservableObject {
     }
     func ask(_ a: AskItem) {
         write("「\(a.question)」を押しました")
+        if a.day == true { go(.play(Message(text: dayWords(Date()), recorded: false), nil)); return }
         guard !(a.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && a.clips.isEmpty) else {
             go(.play(Message(text: "ごめんね、まだ答えを入れていないよ。電話で聞いてね。", recorded: false), nil))
             return
@@ -168,7 +169,6 @@ final class Router: ObservableObject {
             go(.play(Message(text: a.text, clip: Plan.clip(a.clips, on: Date())), nil))
         }
     }
-    func askDay() { go(.play(Message(text: dayWords(Date()), recorded: false), nil)) }
     private func dayWords(_ d: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ja_JP")
@@ -180,8 +180,8 @@ final class Router: ObservableObject {
         let d = store.data
         func say(_ t: String, _ c: [String]) -> [String] { c.isEmpty ? [t] : c.contains(where: Store.isPhoto) ? [Message(text: t, clip: c.first(where: Store.isPhoto)).words] : [] }
         var out: [String] = []
-        for a in d.asks { out += say(a.text, a.clips); if a.until != nil { out.append(a.after) } }
-        if d.askDay != false { out.append(dayWords(now)) }
+        if d.asks.contains(where: { $0.day == true }) { out.append(dayWords(now)) }
+        for a in d.asks where a.day != true { out += say(a.text, a.clips); if a.until != nil { out.append(a.after) } }
         for c in d.received(now: now).prefix(5) { out += say(c.text, c.clips) }
         for c in d.calls where c.on { out += say(c.text, c.clips) }
         return out

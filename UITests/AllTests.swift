@@ -54,8 +54,8 @@ final class AllTests: XCTestCase {
         if ok.waitForExistence(timeout: 8) { ok.tap() }
         see("準備")
         tap("できた")
-        row("今日は何曜日")
-        see("曜日だよ")
+        row("いつ帰ってくる"); see("録画です"); tap("おわる")
+        XCTAssertFalse(app.buttons["今日は何曜日？"].exists, "入れていないボタンが出ている")
     }
 
     func erase(_ t: String) { tap(t); tap("はい、消します") }
@@ -111,16 +111,12 @@ final class AllTests: XCTestCase {
         XCTAssert(app.buttons["(言葉がまだありません)を変える"].waitForNonExistence(timeout: 5))
         row("新しいボタンを足す"); tap("ごはんはどこ？"); tap("できた")
         see("ごはんはどこ？を変える")
-        let day = app.switches["このボタンを出す"].firstMatch
-        XCTAssert(day.waitForExistence(timeout: 5))
-        for _ in 0..<4 where !day.isHittable { app.swipeDown() }
-        snap("asks_day")
-        day.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        row("新しいボタンを足す"); tap("今日は何曜日？"); see("日付と曜日を答えます"); XCTAssertFalse(app.buttons["今日は何曜日？を変える"].exists); snap("asks_day")
         app.navigationBars.buttons.firstMatch.tap()
         see("準備"); tap("できた")
         XCTAssert(app.buttons["できた"].waitForNonExistence(timeout: 8), "設定が閉じない")
         snap("asks4")
-        XCTAssertFalse(app.buttons["今日は何曜日？"].exists, "切ったボタンが残っている")
+        row("今日は何曜日"); see("曜日だよ"); tap("おわる")
         row("ごはんはどこ"); see("冷蔵庫")
         tap("おわる"); see("さちこに電話する")
     }
@@ -201,9 +197,14 @@ final class AllTests: XCTestCase {
         row("名前・つなぐ・置き方"); see("名前と電話番号"); snap("home_setup"); back()
         app.swipeDown()
         // お母さんの画面を見本で見て、もどれる
-        row("の画面を見る"); see("今日は何曜日"); snap("link8_peek")
-        row("今日は何曜日"); see("曜日だよ"); tap("おわる")
+        row("の画面を見る"); see("見本です"); snap("link8_peek")
+        row("ごはんはどこ"); see("冷蔵庫"); tap("おわる")
         row("もとの画面にもどる"); see("ビデオを届ける"); snap("link9_back")
+        // 娘さんが消したボタンは、お母さんの画面からも消える
+        row("が押すボタン"); tap("ごはんはどこ？を消す"); tap("はい、消します"); sleep(6)
+        run("haha", "keep")
+        see("いつ帰ってくる")
+        XCTAssert(app.buttons["ごはんはどこ？"].waitForNonExistence(timeout: 20), "消したボタンが残っている"); snap("haha_erased")
     }
 
     func test8_つなぐ前に1台の形へ戻せる() {
@@ -212,6 +213,6 @@ final class AllTests: XCTestCase {
         app.launch()
         see("つなぎます"); snap("child_first")
         tap("つながずに、この1台だけで使う"); tap("はい")
-        see("今日は何曜日"); see("家族の設定"); snap("child_solo")
+        see("いつ帰ってくる"); see("家族の設定"); snap("child_solo")
     }
 }

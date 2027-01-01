@@ -146,6 +146,8 @@ struct Card: View {
     let title: String
     let sub: String
     let clip: String?
+    /// 中身を変えられないもの
+    var fixed = false
     let change: () -> Void
     let erase: () -> Void
     var body: some View {
@@ -161,9 +163,10 @@ struct Card: View {
                 }
                 .contentShape(Rectangle())
             }
+            .disabled(fixed)
             .accessibilityLabel(title + "、" + sub)
             HStack(spacing: 10) {
-                Button(action: change) { Act(title: "変える", icon: "pencil") }.accessibilityLabel(title + "を変える")
+                if !fixed { Button(action: change) { Act(title: "変える", icon: "pencil") }.accessibilityLabel(title + "を変える") }
                 Button(action: erase) { Act(title: "消す", icon: "trash.fill", fill: .erase) }.accessibilityLabel(title + "を消す")
             }
         }
@@ -341,23 +344,16 @@ struct AsksPage: View {
                 if store.data.asks.count < Self.limit {
                     Menu {
                         ForEach(samples, id: \.0) { x in Button(x.0) { add(x.0, x.1) } }
+                        if !store.data.asks.contains(where: { $0.day == true }) {
+                            Button("今日は何曜日？") { store.data.asks.append(AskItem(question: "今日は何曜日？", text: "", day: true)) }
+                        }
                         Button { add("", "") } label: { Label("自分で言葉を決める", systemImage: "pencil") }
                     } label: { Act(title: "新しいボタンを足す", icon: "plus.circle.fill", fill: .go, tall: 58) }
                 }
-            } footer: { Text("親御さんがよく聞くことを、5つまで入れられます。") }
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 14) {
-                        Image(systemName: "calendar").font(.system(size: 30)).foregroundColor(.wood).frame(width: 64, height: 64).background(RoundedRectangle(cornerRadius: 12).fill(Color.cream)).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) { Text("今日は何曜日？").font(.title3.bold()); Text("機械の声が、日付と曜日を答えます").font(.subheadline).foregroundColor(.secondary) }
-                    }
-                    Toggle("このボタンを出す", isOn: Binding(get: { store.data.askDay != false }, set: { store.data.askDay = $0 })).font(.headline)
-                }
-                .padding(.vertical, 4)
-            } header: { Text("はじめから入っているボタン") } footer: { Text("いらないときは、切ると親御さんの画面から消えます。") }
+            } footer: { Text("親御さんがよく聞くことを、5つまで入れられます。ここにあるボタンだけが、親御さんの画面に出ます。変えてから出るまで、1分ほどかかることがあります。") }
             ForEach(store.data.asks) { a in
                 Section {
-                    Card(title: a.question.isEmpty ? "(言葉がまだありません)" : a.question, sub: inside(a.clips), clip: a.clips.first) { open(a.id) } erase: { doomed = a.id }
+                    Card(title: a.question.isEmpty ? "(言葉がまだありません)" : a.question, sub: a.day == true ? "機械の声が、日付と曜日を答えます" : inside(a.clips), clip: a.clips.first, fixed: a.day == true) { open(a.id) } erase: { doomed = a.id }
                 }
             }
         }
