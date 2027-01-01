@@ -58,7 +58,7 @@ struct NamesFirst: View {
     }
 }
 
-enum Page: String, Hashable { case people, calls, asks, place, log, invite, send, photo, words, sent, setup, join, role }
+enum Page: String, Hashable { case people, calls, asks, place, log, invite, send, photo, words, sent, setup, join, role, guide }
 
 struct SettingsView: View {
     @EnvironmentObject var store: Store
@@ -69,6 +69,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                Section { row(.guide, "play.rectangle.fill", "使い方", "ビデオと文で、順番に説明します") }
                 Section {
                     if store.data.kind == .parent {
                         RowLabel(icon: "link", title: "\(store.data.childName)とつながっています", sub: "中身は、ご家族のiPhoneから変えられます")

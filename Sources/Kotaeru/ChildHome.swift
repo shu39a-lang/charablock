@@ -160,6 +160,8 @@ struct ChildHome: View {
                 row(.log, "list.bullet.clipboard.fill", "\(parent)のようす", store.data.log.last.map { stamp($0.date) + "　" + $0.text } ?? "まだありません")
             }
             Divider().padding(.leading, 62)
+            row(.guide, "play.rectangle.fill", "使い方", "ビデオと文の説明")
+            Divider().padding(.leading, 62)
             row(.setup, "gearshape.fill", "設定", "名前・つなぐ・置き方")
         }
         .background(RoundedRectangle(cornerRadius: 20).fill(Color.white))

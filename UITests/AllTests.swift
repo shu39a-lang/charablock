@@ -39,6 +39,9 @@ final class AllTests: XCTestCase {
 
     func test1_はじめの画面() {
         open("first")
+        tap("はじめに、使い方を見る"); see("2台とも"); snap("guide_page")
+        tap("使い方のビデオを見る"); sleep(6); snap("guide_movie"); tap("おわる")
+        app.swipeUp(); app.swipeUp(); snap("guide_page2"); app.navigationBars.buttons.firstMatch.tap(); snap("guide_first")
         tap("つながずに、この1台だけで使う")
         let f = app.textFields["さちこ"]
         XCTAssert(f.waitForExistence(timeout: 12))

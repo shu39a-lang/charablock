@@ -18,6 +18,8 @@ targets:
       - path: Resources/Assets.xcassets
       - path: Resources/ring.wav
         buildPhase: resources
+      - path: Resources/guide.mp4
+        buildPhase: resources
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     info:

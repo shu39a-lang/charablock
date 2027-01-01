@@ -49,7 +49,7 @@ jobs:
           xcrun simctl io "$U" screenshot shots/many.png
           xcrun simctl launch --terminate-running-process "$U" $ID -demo stand -many -land; sleep 6
           xcrun simctl io "$U" screenshot shots/land_many.png
-          for M in home send photo words setup sent; do
+          for M in home guide send photo words setup sent; do
             xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -child -linked -slot shots -fakecloud /tmp/cloud-shots; sleep 6
             xcrun simctl io "$U" screenshot "shots/child_$M.png"
           done

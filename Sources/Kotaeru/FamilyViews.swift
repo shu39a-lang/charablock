@@ -10,6 +10,7 @@ struct RolePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("このiPhoneを使うのは、どちらですか").font(.title.bold())
+                NavigationLink { GuidePage() } label: { BigLabel(title: "はじめに、使い方を見る", icon: "play.rectangle.fill", fill: .brick, ink: .white, size: 20, height: 58) }.accessibilityLabel("はじめに、使い方を見る")
                 Button(action: child) { choice("video.fill", "家族(ビデオを送る人)", "離れた所から、ビデオや声かけを届けます") }.accessibilityLabel("家族(ビデオを送る人)")
                 Button(action: parent) { choice("house.fill", "親御さん(ビデオを見る人)", "置いたままでも、ふだんのiPhoneでも使えます") }.accessibilityLabel("親御さん(ビデオを見る人)")
                 if let solo {
@@ -176,6 +177,7 @@ struct PageView: View {
         case .words: SendPage(kind: .words)
         case .sent: SentPage()
         case .setup: ChildSetup()
+        case .guide: GuidePage()
         case .join: JoinPage()
         case .role: RoleSwitch()
         }
