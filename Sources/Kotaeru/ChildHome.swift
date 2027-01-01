@@ -185,7 +185,11 @@ private struct Snap: View {
     var body: some View {
         Color(red: 1, green: 0.89, blue: 0.66)
             .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } else { Image("FaceA").resizable().scaledToFit().padding(.top, 8) } }
-            .task(id: clip) { if let clip { image = await Store.picture(clip, 700) } else { image = nil } }
+            .task(id: clip) { 
+                guard let clip else { image = nil; return }
+                let i = await Store.picture(clip, 700)
+                if !Task.isCancelled { image = i }      // 先に読み始めた古い絵で、上書きしない
+            }
     }
 }
 
