@@ -89,7 +89,7 @@ final class Sync: ObservableObject {
         case LinkError.own: return "これは、このiPhoneで作った招待です。親御さんのiPhoneで開いてください。"
         case let c as CKError where c.code == .quotaExceeded: return "iCloudの空きが足りません。いらないビデオを消すか、iCloudの容量を確かめてください。"
         case let c as CKError where c.code == .networkUnavailable || c.code == .networkFailure: return "インターネットにつながっていません。つながると、自動で送ります。"
-        case let c as CKError: return "うまく通信できませんでした。しばらくして、もう一度試します。(番号 \(c.code.rawValue))"
+        case let c as CKError: return "うまく通信できませんでした。しばらくして、もう一度試します。\n\(CloudKitLink.step)：\(CloudKitLink.detail(c))"
         default: return "うまく通信できませんでした。しばらくして、もう一度試します。"
         }
     }
@@ -248,6 +248,7 @@ final class Sync: ObservableObject {
         box.set(owner, forKey: ownerKey)
         box.removeObject(forKey: tokenKey)
         box.removeObject(forKey: "prepared")
+        CloudKitLink.tried = nil
         beat = .distantPast
         var d = store.data
         d.role = .parent
@@ -263,6 +264,7 @@ final class Sync: ObservableObject {
     func startChild() {
         box.removeObject(forKey: tokenKey)
         box.removeObject(forKey: "prepared")
+        CloudKitLink.tried = nil
         var d = store.data
         d.role = .child
         d.ready = true

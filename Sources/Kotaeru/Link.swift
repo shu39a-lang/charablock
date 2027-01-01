@@ -30,6 +30,17 @@ final class CloudKitLink: CloudLink {
     static let containerID = "iCloud.com.shu39a.kotaeru"
     static var container: CKContainer { CKContainer(identifier: containerID) }
     static let zoneName = "family"
+    /// どこで止まったか。うまくいかないときの原因を、画面に出すため
+    static var step = ""
+    /// お知らせ(プッシュ通知)の準備ができなかった理由。なくても、開いている間は時々見に行くので届く
+    static var pushNote: String?
+    /// お知らせの準備に失敗した組み合わせ。アプリを開き直すまでは、くり返さない
+    static var tried: String?
+
+    static func detail(_ e: Error) -> String {
+        guard let c = e as? CKError else { return e.localizedDescription }
+        return "番号 \(c.code.rawValue) " + (c.errorUserInfo["ServerErrorDescription"] as? String ?? c.localizedDescription)
+    }
 
     private let role: Role
     private let zone: CKRecordZone.ID
@@ -60,10 +71,11 @@ final class CloudKitLink: CloudLink {
     func prepare() async throws {
         guard try await Self.container.accountStatus() == .available else { throw LinkError.noAccount }
         let key = "prepared-\(role.rawValue)-\(zone.ownerName)-\(names.parent)-\(names.child)"
-        guard UserDefaults.standard.string(forKey: "prepared") != key else { return }
+        guard UserDefaults.standard.string(forKey: "prepared") != key, Self.tried != key else { return }
         let zone = self.zone, role = self.role, names = self.names
-        try await run { db in
-            if role == .child { _ = try await db.save(CKRecordZone(zoneID: zone)) }
+        Self.step = "置き場所"
+        if role == .child { try await run { db in _ = try await db.save(CKRecordZone(zoneID: zone)) } }
+        do {
             // 中身が変わったことを、音を出さずに知らせる
             let quiet = CKDatabaseSubscription(subscriptionID: "quiet-\(role.rawValue)")
             let q = CKSubscription.NotificationInfo()
@@ -84,12 +96,21 @@ final class CloudKitLink: CloudLink {
                 l.soundName = "ring.wav"
             }
             loud.notificationInfo = l
-            for r in try await db.modifySubscriptions(saving: [quiet, loud], deleting: []).saveResults.values { _ = try r.get() }
+            // お知らせが作れなくても、つなぐことは止めない
+            var failed: String?
+            for s in [quiet, loud] {
+                do {
+                    try await run { db in for r in try await db.modifySubscriptions(saving: [s], deleting: []).saveResults.values { _ = try r.get() } }
+                } catch { failed = failed ?? Self.detail(error) }
+            }
+            Self.pushNote = failed
+            if failed != nil { Self.tried = key; return }
         }
         UserDefaults.standard.set(key, forKey: "prepared")
     }
 
     func save(_ i: CloudItem) async throws {
+        Self.step = "送る"
         let r = CKRecord(recordType: i.type, recordID: CKRecord.ID(recordName: i.name, zoneID: zone))
         r["body"] = i.body as CKRecordValue
         if let f = i.file { r["file"] = CKAsset(fileURL: f) }
@@ -104,6 +125,7 @@ final class CloudKitLink: CloudLink {
     }
 
     func changes(since: Data?) async throws -> CloudChanges {
+        Self.step = "受け取る"
         let token = since.flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0) }
         do { return try await fetch(token) } catch let e as CKError where e.code == .changeTokenExpired { return try await fetch(nil) }
     }
@@ -127,6 +149,7 @@ final class CloudKitLink: CloudLink {
     /// 招待のリンク。前に作ったものがあれば、それを使う
     func invite() async throws -> URL {
         try await prepare()
+        Self.step = "招待"
         let zone = self.zone
         return try await run { db in
             let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone)
@@ -144,6 +167,7 @@ final class CloudKitLink: CloudLink {
     func leave() async throws {
         let zone = self.zone
         UserDefaults.standard.removeObject(forKey: "prepared")
+        Self.tried = nil
         try await run { db in _ = try await db.deleteRecordZone(withID: zone) }
     }
 }
