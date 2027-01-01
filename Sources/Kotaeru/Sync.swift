@@ -171,12 +171,13 @@ final class Sync: ObservableObject {
                 store.data.sent?[i].state = store.data.sent?[i].due.map { stamp($0) + "に流れます" } ?? "届けました。返事を待っています"
             }
         }
-        // 見終わった古いものを片付けて、iCloudの容量を空ける。最後の1つは、トップ画面の額に飾るので残す
+        // 1週間たったものと、消したものを、iCloudからも消して空きを増やす
         if store.data.kind == .child {
-            let old = (store.data.sent ?? []).dropFirst().filter { Date().timeIntervalSince($0.due ?? $0.date) > ($0.done ? 1 : 7) * 86_400 }
-            if !old.isEmpty {
-                try await link.delete(old.map(\.cloudName))
-                store.data.sent?.removeAll { x in old.contains { $0.id == x.id } }
+            let old = store.data.expired()
+            if !old.isEmpty { store.data.erase(sent: old) }
+            if let t = store.data.trash, !t.isEmpty {
+                try await link.delete(t)
+                store.data.trash?.removeAll { t.contains($0) }
             }
         }
     }
@@ -204,6 +205,12 @@ final class Sync: ObservableObject {
         d.sent = [s] + (d.sent ?? [])
         d.outbox = (d.outbox ?? []) + [OutItem(type: due == nil ? "Send" : "Item", name: s.cloudName, body: encode(SendBody(id: s.id, date: s.date, due: due, text: text, clip: clip)), clip: clip)]
         store.data = d
+        Task { await run() }
+    }
+
+    /// 届けたものを消す
+    func erase(_ ids: [UUID]) {
+        store.data.erase(sent: ids)
         Task { await run() }
     }
 
@@ -254,7 +261,7 @@ final class Sync: ObservableObject {
         var d = store.data
         d.role = .parent
         d.ready = true
-        d.calls = []; d.asks = []; d.inbox = nil; d.got = nil; d.sent = nil; d.outbox = nil; d.uploaded = nil; d.lastSetup = nil
+        d.calls = []; d.asks = []; d.inbox = nil; d.got = nil; d.sent = nil; d.trash = nil; d.outbox = nil; d.uploaded = nil; d.lastSetup = nil
         store.data = d
         notice = nil
         Router.shared.settings = false
@@ -285,7 +292,7 @@ final class Sync: ObservableObject {
         box.removeObject(forKey: ownerKey)
         var d = store.data
         d.role = .solo
-        d.sent = nil; d.outbox = nil; d.uploaded = nil; d.lastSetup = nil; d.status = nil; d.inbox = nil
+        d.sent = nil; d.trash = nil; d.outbox = nil; d.uploaded = nil; d.lastSetup = nil; d.status = nil; d.inbox = nil
         store.data = d
         problem = nil
         store.replan()

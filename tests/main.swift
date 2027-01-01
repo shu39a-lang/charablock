@@ -41,6 +41,12 @@ m.take(SendBody(id: UUID(), date: d(1, 9, 0), due: nil, text: "古い", clip: ni
 check(m.inbox?.count == 2 && m.received().last?.text == "古い", "3日より前のものは、鳴らずに残る")
 var z = AppData(); z.role = .child; z.sent = [SentItem(date: d(4, 9, 0), text: "あ"), SentItem(date: d(4, 9, 0), due: d(5, 9, 0), text: "い")]
 check(z.received(now: d(4, 10, 0)).map(\.text) == ["あ"], "見本には、まだ流していないものを出さない")
+var q = AppData(); q.role = .child
+q.sent = [SentItem(date: d(8, 9, 0), text: "新"), SentItem(date: d(1, 9, 0), text: "古"), SentItem(date: d(1, 9, 0), due: d(6, 9, 0), text: "予約")]
+check(q.expired(now: d(8, 8, 59)).isEmpty && q.expired(now: d(8, 9, 1)) == [q.sent![1].id], "1週間たったものだけ消える")
+let gone = q.sent![2].cloudName; q.outbox = [OutItem(type: "Item", name: gone, body: "", clip: nil)]
+q.erase(sent: [q.sent![2].id]); q.erase(sent: [UUID()])
+check(q.sent!.count == 2 && q.outbox!.isEmpty && q.trash! == [gone], "消すと、送るのもやめて、iCloudから消す印が残る")
 var k = AppData(); k.sent = [SentItem(id: one.id)]
 let e = EventBody(text: "見た", ref: one.id, answer: "「わかったよ」と返事"); k.take(e); k.take(e)
 check(k.log.count == 1 && k.sent![0].done, "返事が1回だけ届く")

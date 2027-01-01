@@ -111,6 +111,8 @@ struct AppData: Codable, Equatable {
     var got: [UUID]?
     var sent: [SentItem]?
     var outbox: [OutItem]?
+    /// 消したもののうち、iCloudからまだ消せていない名前。通信が切れていても、あとで消す
+    var trash: [String]?
     var uploaded: [String]?
     var lastSetup: Setup?
     var status: ParentStatus?
@@ -135,6 +137,18 @@ struct AppData: Codable, Equatable {
         // 3日より前のものは、鳴らさずに「届いたもの」へ入れる
         guard now.timeIntervalSince(c.at) < 3 * 86_400 else { record(c); return }
         inbox = (inbox ?? []) + [c]
+    }
+    /// 届けたものを消す。まだ送っていなければ、送るのもやめる
+    mutating func erase(sent ids: [UUID]) {
+        let names = (sent ?? []).filter { ids.contains($0.id) }.map(\.cloudName)
+        guard !names.isEmpty else { return }
+        sent?.removeAll { ids.contains($0.id) }
+        outbox?.removeAll { names.contains($0.name) }
+        trash = (trash ?? []) + names
+    }
+    /// 1週間たったもの。時刻を決めたものは、その時刻から数える
+    func expired(now: Date = Date()) -> [UUID] {
+        (sent ?? []).filter { now.timeIntervalSince($0.due ?? $0.date) > 7 * 86_400 }.map(\.id)
     }
     /// 「届いたもの」に残す。新しい30個まで
     mutating func record(_ c: CallItem) {

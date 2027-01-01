@@ -121,7 +121,11 @@ final class CloudKitLink: CloudLink {
 
     func delete(_ names: [String]) async throws {
         let ids = names.map { CKRecord.ID(recordName: $0, zoneID: zone) }
-        try await run { db in _ = try await db.modifyRecords(saving: [], deleting: ids, savePolicy: .allKeys, atomically: false) }
+        try await run { db in
+            let r = try await db.modifyRecords(saving: [], deleting: ids, savePolicy: .allKeys, atomically: false)
+            // もう無いものは、消せたのと同じ
+            for (_, x) in r.deleteResults { if case .failure(let e) = x, (e as? CKError)?.code != .unknownItem { throw e } }
+        }
     }
 
     func changes(since: Data?) async throws -> CloudChanges {

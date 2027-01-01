@@ -186,7 +186,10 @@ final class AllTests: XCTestCase {
         func back() { app.navigationBars.buttons.firstMatch.tap(); see("の画面を見る") }
         tap("写真を届ける"); see("写真をとる"); XCTAssertFalse(app.buttons["ビデオをとる"].exists); snap("home_photo"); back()
         tap("ことばを届ける"); see("届ける言葉"); snap("home_words"); back()
-        row("件"); see("「わかったよ」と返事"); snap("home_sent"); back()
+        row("件"); see("「わかったよ」と返事"); snap("home_sent")
+        row("のものを見る"); see("録画です"); tap("おわる")
+        row("のものを消す"); tap("やめる"); see("「わかったよ」と返事")
+        row("のものを消す"); tap("はい、消します"); see("まだありません"); sleep(5); see("まだありません"); back()
         row("名前・つなぐ・置き方"); see("名前と電話番号"); snap("home_setup"); back()
         app.swipeDown()
         // お母さんの画面を見本で見て、もどれる

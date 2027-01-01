@@ -227,25 +227,51 @@ struct Lamp: View {
     }
 }
 
-/// 届けたものの一覧
+/// 届けたものの一覧。見返す・消す
 struct SentPage: View {
     @EnvironmentObject var store: Store
+    @State private var show: Message?
+    @State private var doomed: [UUID] = []
+    @State private var asking = false
+    private var parent: String { store.data.parent.isEmpty ? "親御さん" : store.data.parent }
+    private var list: [SentItem] { store.data.sent ?? [] }
     var body: some View {
         List {
-            if (store.data.sent ?? []).isEmpty { Text("まだありません") }
-            ForEach(store.data.sent ?? []) { x in
-                HStack(spacing: 12) {
-                    Thumb(clip: x.clip, side: 60)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(x.state).font(.headline).foregroundColor(x.done ? .go : .ink)
-                        Text(stamp(x.date) + "に送信").font(.subheadline).foregroundColor(.secondary)
+            Section {
+                if list.isEmpty { Text("まだありません") }
+                ForEach(list) { x in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            Thumb(clip: x.clip, side: 60)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(x.state).font(.headline).foregroundColor(x.done ? .go : .ink)
+                                Text(stamp(x.date) + "に送信").font(.subheadline).foregroundColor(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        HStack(spacing: 10) {
+                            Button { show = Message(text: x.text, clip: x.clip) } label: { Act(title: "見る", icon: "play.fill") }.accessibilityLabel(stamp(x.date) + "のものを見る")
+                            Button { ask([x.id]) } label: { Act(title: "消す", icon: "trash.fill", fill: .erase) }.accessibilityLabel(stamp(x.date) + "のものを消す")
+                        }
+                        .buttonStyle(Press())
                     }
+                    .padding(.vertical, 4)
                 }
-                .accessibilityElement(children: .combine)
+            } footer: { Text("1週間たったものは、自動で消えます。消すと、あなたのiCloudの空きも増えます。") }
+            if list.count > 1 {
+                Section { Button { ask(list.map(\.id)) } label: { Act(title: "全部消す", icon: "trash.fill", fill: .erase, tall: 56) }.buttonStyle(Press()).accessibilityLabel("全部消す") }
             }
+        }
+        .alert(doomed.count > 1 ? "届けたものを、全部消しますか？" : "これを消しますか？", isPresented: $asking) {
+            Button("はい、消します", role: .destructive) { Sync.shared.erase(doomed) }
+            Button("やめる", role: .cancel) {}
+        } message: { Text("このアプリとiCloudから消えます。\(parent)がまだ見ていないものは、届かなくなることがあります。もう届いたものは、\(parent)のiPhoneに残ります。") }
+        .fullScreenCover(isPresented: Binding(get: { show != nil }, set: { if !$0 { show = nil } })) {
+            if let m = show { PlayView(message: m) { show = nil }.environmentObject(store).foregroundColor(.ink) }
         }
         .navigationTitle("届けたもの").navigationBarTitleDisplayMode(.inline)
     }
+    private func ask(_ ids: [UUID]) { doomed = ids; asking = true }
 }
 
 struct ChildSetup: View {
