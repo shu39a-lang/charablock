@@ -105,13 +105,14 @@ struct StandView: View {
 
     private var asks: some View {
         let list = store.data.asks.filter { !$0.question.trimmingCharacters(in: .whitespaces).isEmpty }
+        let day = store.data.askDay != false, n = list.count + (day ? 1 : 0)
         // 少ないときは1列にして、言葉を大きく1行で見せる
-        let one = list.count <= 1 && !low
-        let many = list.count > 3
+        let one = n <= 2 && !low
+        let many = n > 4
         let h: CGFloat = low ? (many ? 42 : 52) : one || many ? 58 : 70
         return LazyVGrid(columns: one ? [GridItem()] : [GridItem(spacing: 10), GridItem()], spacing: 10) {
             ForEach(list) { a in Button { router.ask(a) } label: { BigLabel(title: a.question, fill: .white, size: one ? 26 : 20, height: h, edge: true) } }
-            Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", fill: .white, size: one ? 26 : 20, height: h, edge: true) }
+            if day { Button { router.askDay() } label: { BigLabel(title: "今日は何曜日？", fill: .white, size: one ? 26 : 20, height: h, edge: true) } }
         }
     }
 

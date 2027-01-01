@@ -35,6 +35,7 @@ final class Ringer {
 final class Talker: NSObject, AVSpeechSynthesizerDelegate {
     private let synth = AVSpeechSynthesizer()
     private var ended: (() -> Void)?
+    private var now: AVSpeechUtterance?
     override init() { super.init(); synth.delegate = self }
 
     func say(_ text: String, then: @escaping () -> Void) {
@@ -45,10 +46,12 @@ final class Talker: NSObject, AVSpeechSynthesizerDelegate {
         u.rate = 0.43
         u.pitchMultiplier = 1.1
         u.postUtteranceDelay = 0.6
+        now = u
         synth.speak(u)
     }
-    func stop() { ended = nil; synth.stopSpeaking(at: .immediate) }
+    func hold(_ on: Bool) { if on { synth.pauseSpeaking(at: .immediate) } else { synth.continueSpeaking() } }
+    func stop() { ended = nil; now = nil; synth.stopSpeaking(at: .immediate) }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        Task { @MainActor in let f = self.ended; self.ended = nil; f?() }
+        Task { @MainActor in guard self.now === u else { return }; let f = self.ended; self.ended = nil; f?() }
     }
 }

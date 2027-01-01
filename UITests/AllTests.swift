@@ -40,7 +40,9 @@ final class AllTests: XCTestCase {
     func test1_はじめの画面() {
         open("first")
         tap("はじめに、使い方を見る"); see("2台とも"); snap("guide_page")
-        tap("使い方のビデオを見る"); sleep(6); snap("guide_movie"); tap("おわる")
+        tap("使い方のビデオを見る"); see("2台とも、このアプリを入れます", 25); snap("guide_movie")
+        tap("止める"); see("つづける"); tap("つづける"); tap("次"); see("つなぐ、を押します"); tap("前"); see("2台とも、このアプリを入れます")
+        tap("おわる")
         app.swipeUp(); app.swipeUp(); snap("guide_page2"); app.navigationBars.buttons.firstMatch.tap(); snap("guide_first")
         tap("つながずに、この1台だけで使う")
         let f = app.textFields["さちこ"]
@@ -109,10 +111,16 @@ final class AllTests: XCTestCase {
         XCTAssert(app.buttons["(言葉がまだありません)を変える"].waitForNonExistence(timeout: 5))
         row("新しいボタンを足す"); tap("ごはんはどこ？"); tap("できた")
         see("ごはんはどこ？を変える")
+        let day = app.switches["このボタンを出す"].firstMatch
+        XCTAssert(day.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !day.isHittable { app.swipeDown() }
+        snap("asks_day")
+        day.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         app.navigationBars.buttons.firstMatch.tap()
         see("準備"); tap("できた")
         XCTAssert(app.buttons["できた"].waitForNonExistence(timeout: 8), "設定が閉じない")
         snap("asks4")
+        XCTAssertFalse(app.buttons["今日は何曜日？"].exists, "切ったボタンが残っている")
         row("ごはんはどこ"); see("冷蔵庫")
         tap("おわる"); see("さちこに電話する")
     }

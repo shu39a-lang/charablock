@@ -344,7 +344,17 @@ struct AsksPage: View {
                         Button { add("", "") } label: { Label("自分で言葉を決める", systemImage: "pencil") }
                     } label: { Act(title: "新しいボタンを足す", icon: "plus.circle.fill", fill: .go, tall: 58) }
                 }
-            } footer: { Text("親御さんがよく聞くことを、5つまで入れられます。「今日は何曜日？」は、いつも出ます。") }
+            } footer: { Text("親御さんがよく聞くことを、5つまで入れられます。") }
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 14) {
+                        Image(systemName: "calendar").font(.system(size: 30)).foregroundColor(.wood).frame(width: 64, height: 64).background(RoundedRectangle(cornerRadius: 12).fill(Color.cream)).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) { Text("今日は何曜日？").font(.title3.bold()); Text("機械の声が、日付と曜日を答えます").font(.subheadline).foregroundColor(.secondary) }
+                    }
+                    Toggle("このボタンを出す", isOn: Binding(get: { store.data.askDay != false }, set: { store.data.askDay = $0 })).font(.headline)
+                }
+                .padding(.vertical, 4)
+            } header: { Text("はじめから入っているボタン") } footer: { Text("いらないときは、切ると親御さんの画面から消えます。") }
             ForEach(store.data.asks) { a in
                 Section {
                     Card(title: a.question.isEmpty ? "(言葉がまだありません)" : a.question, sub: inside(a.clips), clip: a.clips.first) { open(a.id) } erase: { doomed = a.id }
