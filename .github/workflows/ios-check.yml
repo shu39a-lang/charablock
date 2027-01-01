@@ -87,6 +87,7 @@ jobs:
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO > ui.log 2>&1 || F=1
           grep -E "Test Case .*(passed|failed)|error:" ui.log | sort -u
           cp /tmp/uishots/*.png shots/ || true
+          cp /tmp/voice.log shots/voice.txt || true
           test -z "$F"
       - name: Put screenshots on the kotaeru-shots branch
         if: always()

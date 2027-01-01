@@ -39,6 +39,7 @@ struct GuidePage: View {
                 help("自動で流れない", "\(parent)のiPhoneで、アプリが開いたままになっているか、音が小さくなっていないかを確かめてください。")
             }
         }
+        .onAppear { VoiceBox.shared.prepare(GuideShow.scenes.map(\.words)) }
         .navigationTitle("使い方").navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $movie) { GuideMovie { movie = false } }
     }

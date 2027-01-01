@@ -22,6 +22,7 @@ struct StandView: View {
             .background((router.dark ? night : Color.wall).ignoresSafeArea().onTapGesture { router.touch() })
             .animation(.easeInOut(duration: 1), value: router.dark)
             .buttonStyle(Press())
+            .task(id: router.likely) { VoiceBox.shared.prepare(router.likely) }
     }
 
     private var high: some View {

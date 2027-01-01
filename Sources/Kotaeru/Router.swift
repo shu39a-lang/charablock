@@ -168,11 +168,21 @@ final class Router: ObservableObject {
             go(.play(Message(text: a.text, clip: Plan.clip(a.clips, on: Date())), nil))
         }
     }
-    func askDay() {
+    func askDay() { go(.play(Message(text: dayWords(Date()), recorded: false), nil)) }
+    private func dayWords(_ d: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ja_JP")
         f.dateFormat = "M月d日、EEEE"
-        go(.play(Message(text: "今日は、\(f.string(from: Date()))だよ。", recorded: false), nil))
+        return "今日は、\(f.string(from: d))だよ。"
+    }
+    /// 押したらすぐ声が出るよう、先に用意しておく言葉。よく押すものから
+    var likely: [String] {
+        let d = store.data
+        func say(_ t: String, _ c: [String]) -> [String] { c.isEmpty ? [t] : c.contains(where: Store.isPhoto) ? [Message(text: t, clip: c.first(where: Store.isPhoto)).words] : [] }
+        return d.asks.flatMap { say($0.text, $0.clips) + ($0.until == nil ? [] : [$0.after]) }
+            + (d.askDay == false ? [] : [dayWords(now)])
+            + d.received(now: now).prefix(5).flatMap { say($0.text, $0.clips) }
+            + d.calls.filter(\.on).flatMap { say($0.text, $0.clips) }
     }
     func played(_ c: CallItem?) {
         let back = fromPast

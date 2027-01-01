@@ -20,6 +20,7 @@ struct RingView: View {
         }
         .background(Color.wall.ignoresSafeArea())
         .buttonStyle(Press())
+        .onAppear { let m = Message(text: item.text, clip: Plan.clip(item.clips, on: Date())); if m.clip == nil || m.isPhoto { VoiceBox.shared.prepare([m.words]) } }
     }
 }
 
@@ -91,11 +92,15 @@ struct PlayView: View {
         }
         Speaker.open()
         let p = AVPlayer(url: Store.url(c))
+        p.automaticallyWaitsToMinimizeStalling = false
         player = p
         p.play()
         Task {
             // 開けないビデオのときは、言葉で答える
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            for _ in 0..<40 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                if over || p.currentItem?.status == .readyToPlay || p.currentItem?.status == .failed { break }
+            }
             if !over, p.currentItem?.status != .readyToPlay { player = nil; speak() }
         }
     }
