@@ -87,7 +87,7 @@ struct InvitePage: View {
             Section {
                 Button { leaving = true } label: { Act(title: "つながりを切る", icon: "xmark", fill: .erase) }.buttonStyle(Press())
             } footer: { Text("iCloudに置いた、送ったビデオと設定も消えます。") }
-            if let n = CloudKitLink.pushNote { Section { Text("お知らせの音は、まだ使えません。アプリを開いている間は届きます。\n" + n).font(.footnote).foregroundColor(.secondary) } }
+            if CloudKitLink.pushNote != nil { Section { Text("お知らせの音は、まだ使えません。アプリを開いている間は届きます。").font(.footnote).foregroundColor(.secondary) } }
         }
         .navigationTitle("つなぐ").navigationBarTitleDisplayMode(.inline)
         .alert("つながりを切りますか？", isPresented: $leaving) {

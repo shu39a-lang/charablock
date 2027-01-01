@@ -69,6 +69,12 @@ jobs:
             xcrun simctl launch --terminate-running-process "$U" $ID -demo $M -got -land -slot got -fakecloud /tmp/cloud-got; sleep 6
             xcrun simctl io "$U" screenshot "shots/got_land_$M.png"
           done
+          for M in new trial expired; do
+            xcrun simctl launch --terminate-running-process "$U" $ID -demo home -child -linked -plan $M -slot shots -fakecloud /tmp/cloud-shots; sleep 6
+            xcrun simctl io "$U" screenshot "shots/plan_$M.png"
+          done
+          xcrun simctl launch --terminate-running-process "$U" $ID -demo home -child -linked -plan new -paywall -slot shots -fakecloud /tmp/cloud-shots; sleep 6
+          xcrun simctl io "$U" screenshot shots/paywall.png
           # 予定の時刻に本当に鳴り、10秒後に自動で流れ、返事の画面まで進むか
           while [ $(date +%-S) -gt 35 ]; do sleep 1; done
           xcrun simctl launch --terminate-running-process "$U" $ID -demo live -video "$PWD/tests/video.mp4"

@@ -10,6 +10,7 @@ struct ChildHome: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var sync: Sync
     @EnvironmentObject var router: Router
+    @ObservedObject private var purchases = PurchaseStore.shared
     @State private var path = NavigationPath()
     @State private var solo = false
     @State private var show: Message?
@@ -28,7 +29,12 @@ struct ChildHome: View {
                     room
                     VStack(spacing: 14) {
                         state
-                        if store.data.status != nil { send } else { link }
+                        if store.data.status != nil {
+                            send
+                            if let t = purchases.homeText {
+                                Button { purchases.openPaywall() } label: { BigLabel(title: t, icon: "gift.fill", fill: .wall, size: 17, height: 50) }.accessibilityLabel(t)
+                            }
+                        } else { link }
                         rows
                         Text("\(parent)のiPhoneは、置いたままでも、ふだん使いながらでも大丈夫です。アプリを閉じているときは、お知らせで届きます。")
                             .font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
@@ -132,10 +138,10 @@ struct ChildHome: View {
 
     private var send: some View {
         VStack(spacing: 10) {
-            Button { path.append(Page.send) } label: { BigLabel(title: "ビデオを届ける", icon: "video.fill", fill: .brick, ink: .white, size: 26, height: 82) }.accessibilityLabel("ビデオを届ける")
+            Button { paid(.send) } label: { BigLabel(title: "ビデオを届ける", icon: "video.fill", fill: .brick, ink: .white, size: 26, height: 82) }.accessibilityLabel("ビデオを届ける")
             HStack(spacing: 10) {
-                Button { path.append(Page.photo) } label: { BigLabel(title: "写真", icon: "photo.fill", fill: .white, size: 19, height: 58) }.accessibilityLabel("写真を届ける")
-                Button { path.append(Page.words) } label: { BigLabel(title: "ことば", icon: "text.bubble.fill", fill: .white, size: 19, height: 58) }.accessibilityLabel("ことばを届ける")
+                Button { paid(.photo) } label: { BigLabel(title: "写真", icon: "photo.fill", fill: .white, size: 19, height: 58) }.accessibilityLabel("写真を届ける")
+                Button { paid(.words) } label: { BigLabel(title: "ことば", icon: "text.bubble.fill", fill: .white, size: 19, height: 58) }.accessibilityLabel("ことばを届ける")
             }
         }
     }
@@ -147,6 +153,9 @@ struct ChildHome: View {
             Button { solo = true } label: { BigLabel(title: "つながずに、この1台だけで使う", fill: .white, size: 17, height: 52) }.accessibilityLabel("つながずに、この1台だけで使う")
         }
     }
+
+    /// 届けることと、変えることは、無料体験中か、買ったあとだけ
+    private func paid(_ p: Page) { purchases.use { path.append(p) } }
 
     private var rows: some View {
         VStack(spacing: 0) {
@@ -162,13 +171,13 @@ struct ChildHome: View {
             Divider().padding(.leading, 62)
             row(.guide, "play.rectangle.fill", "使い方", "ビデオと文の説明")
             Divider().padding(.leading, 62)
-            row(.setup, "gearshape.fill", "設定", "名前・つなぐ・置き方")
+            row(.setup, "gearshape.fill", "設定", "名前・つなぐ・置き方・料金")
         }
         .background(RoundedRectangle(cornerRadius: 20).fill(Color.white))
     }
 
     private func row(_ p: Page, _ icon: String, _ title: String, _ sub: String) -> some View {
-        Button { path.append(p) } label: {
+        Button { if p == .calls || p == .asks { paid(p) } else { path.append(p) } } label: {
             HStack {
                 RowLabel(icon: icon, title: title, sub: sub)
                 Spacer(minLength: 6)
@@ -276,12 +285,14 @@ struct SentPage: View {
 
 struct ChildSetup: View {
     @EnvironmentObject var store: Store
+    @ObservedObject private var purchases = PurchaseStore.shared
     private var parent: String { store.data.parent.isEmpty ? "親御さん" : store.data.parent }
     var body: some View {
         List {
             NavigationLink(value: Page.people) { RowLabel(icon: "person.fill", title: "名前と電話番号", sub: store.data.childName) }
             NavigationLink(value: Page.invite) { RowLabel(icon: "link", title: "つなぐ", sub: store.data.status == nil ? "まだつながっていません" : "つながっています") }
             NavigationLink(value: Page.place) { RowLabel(icon: "powerplug.fill", title: "\(parent)のiPhoneの置き方", sub: "置いたままでも、ふだん使いでも") }
+            Button { purchases.openPaywall() } label: { RowLabel(icon: "yensign.circle.fill", title: "料金", sub: purchases.planText) }.foregroundColor(.ink)
         }
         .navigationTitle("設定").navigationBarTitleDisplayMode(.inline)
     }

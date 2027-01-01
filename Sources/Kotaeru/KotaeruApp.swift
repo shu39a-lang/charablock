@@ -65,6 +65,7 @@ struct KotaeruApp: App {
             .statusBarHidden(store.data.ready && store.data.kind != .child)
             .persistentSystemOverlays(store.data.ready && store.data.kind != .child ? .hidden : .automatic)
             .fullScreenCover(isPresented: $router.settings) { SettingsView().environmentObject(router).environmentObject(store).environmentObject(sync) }
+            .modifier(PaywallHost(inSettings: false))
             .environmentObject(router)
             .environmentObject(store)
             .environmentObject(sync)
@@ -76,6 +77,7 @@ struct KotaeruApp: App {
                 demo()
                 #endif
                 router.start()
+                PurchaseStore.shared.start()
                 sync.wake()
             }
         }
@@ -98,6 +100,10 @@ struct KotaeruApp: App {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-demo"), a.count > i + 1 else { return }
         let mode = a[i + 1]
+        if let p = a.firstIndex(of: "-plan"), a.count > p + 1 {
+            PurchaseStore.demoPlan = ["new": .notStarted, "trial": .trial(daysLeft: 3), "expired": .expired, "bought": .unlocked][a[p + 1]]
+            if a.contains("-paywall") { PurchaseStore.shared.openPaywall() }
+        }
         if mode == "first" { store.data = AppData(); return }
         if mode == "keep" { return }
         var d = AppData()

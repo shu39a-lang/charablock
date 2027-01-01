@@ -90,7 +90,7 @@ final class Sync: ObservableObject {
         case LinkError.own: return "これは、このiPhoneで作った招待です。親御さんのiPhoneで開いてください。"
         case let c as CKError where c.code == .quotaExceeded: return "iCloudの空きが足りません。いらないビデオを消すか、iCloudの容量を確かめてください。"
         case let c as CKError where c.code == .networkUnavailable || c.code == .networkFailure: return "インターネットにつながっていません。つながると、自動で送ります。"
-        case let c as CKError: return "うまく通信できませんでした。しばらくして、もう一度試します。\n\(CloudKitLink.step)：\(CloudKitLink.detail(c))"
+        case let c as CKError: return "うまく通信できませんでした。しばらくして、もう一度試します。(番号\(c.errorCode))"
         default: return "うまく通信できませんでした。しばらくして、もう一度試します。"
         }
     }

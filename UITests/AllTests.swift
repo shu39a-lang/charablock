@@ -194,7 +194,7 @@ final class AllTests: XCTestCase {
         row("のものを見る"); see("録画です"); tap("おわる")
         row("のものを消す"); tap("やめる"); see("「わかったよ」と返事")
         row("のものを消す"); tap("はい、消します"); see("まだありません"); sleep(5); see("まだありません"); back()
-        row("名前・つなぐ・置き方"); see("名前と電話番号"); snap("home_setup"); back()
+        row("名前・つなぐ・置き方・料金"); see("名前と電話番号"); snap("home_setup"); back()
         app.swipeDown()
         // お母さんの画面を見本で見て、もどれる
         row("の画面を見る"); see("見本です"); snap("link8_peek")
@@ -214,5 +214,23 @@ final class AllTests: XCTestCase {
         see("つなぎます"); snap("child_first")
         tap("つながずに、この1台だけで使う"); tap("はい")
         see("いつ帰ってくる"); see("家族の設定"); snap("child_solo")
+    }
+
+    func test9_無料体験が終わると届けることだけ止まる() {
+        let cloud = "/tmp/kensa-" + UUID().uuidString
+        func go(_ x: [String]) { app.terminate(); app.launchArguments = ["-demo", "ui", "-slot", "ryokin", "-fakecloud", cloud] + x; app.launch() }
+        go(["-child", "-linked", "-plan", "new"])
+        see("7日間、無料で使い始める"); tap("ビデオを届ける"); see("7日間、無料で始める"); see("¥480"); tap("閉じる")
+        see("の画面を見る"); XCTAssertFalse(app.buttons["今すぐ届ける"].exists)
+        go(["-child", "-linked", "-plan", "expired"])
+        for b in ["写真を届ける", "ことばを届ける"] { tap(b); see("買わなかったときは"); tap("閉じる") }
+        row("毎日の声かけ"); see("無料体験が終わりました"); tap("閉じる")
+        app.swipeDown(); row("の画面を見る"); see("見本です"); row("もとの画面にもどる")
+        go(["-child", "-linked", "-plan", "bought"])
+        tap("写真を届ける"); see("今すぐ届ける")
+        // 1台だけで使うとき：流れるのはそのまま、変えるのだけ止まる
+        go(["-plan", "expired"])
+        row("いつ帰ってくる"); see("録画です"); tap("おわる")
+        settings(); row("声をかける時間とビデオ・写真"); see("無料体験が終わりました"); tap("閉じる"); see("準備")
     }
 }

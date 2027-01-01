@@ -64,6 +64,7 @@ struct SettingsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @EnvironmentObject var sync: Sync
+    @ObservedObject private var purchases = PurchaseStore.shared
     @State private var path = NavigationPath()
 
     var body: some View {
@@ -95,6 +96,9 @@ struct SettingsView: View {
                         Button("通知を許可する") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
                     } footer: { Text("通知が切れています。アプリを閉じているときに、お知らせが出ません。") }
                 }
+                if store.data.kind != .parent {
+                    Section { Button { purchases.openPaywall() } label: { RowLabel(icon: "yensign.circle.fill", title: "料金", sub: purchases.planText) }.foregroundColor(.ink) }
+                }
                 Section {
                     Link("プライバシーポリシー", destination: URL(string: "https://github.com/shu39a-lang/charablock/blob/feature/kotaeru-link/PRIVACY.md")!)
                 } footer: { Text("毎日の声かけのためのアプリです。急な病気や事故を見つけたり、知らせたりするものではありません。") }
@@ -106,6 +110,7 @@ struct SettingsView: View {
             .navigationDestination(for: UUID.self) { EditPage(id: $0) }
         }
         .tint(.phone)
+        .modifier(PaywallHost(inSettings: true))
         .onAppear {
             #if DEBUG
             let a = ProcessInfo.processInfo.arguments
@@ -116,7 +121,15 @@ struct SettingsView: View {
     }
 
     private func row(_ p: Page, _ icon: String, _ title: String, _ sub: String) -> some View {
-        NavigationLink(value: p) { RowLabel(icon: icon, title: title, sub: sub) }
+        Button { if p == .calls || p == .asks { purchases.use { path.append(p) } } else { path.append(p) } } label: {
+            HStack {
+                RowLabel(icon: icon, title: title, sub: sub)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").font(.subheadline.bold()).foregroundColor(.secondary).accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .foregroundColor(.ink)
     }
 }
 
