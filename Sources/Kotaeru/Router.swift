@@ -179,10 +179,12 @@ final class Router: ObservableObject {
     var likely: [String] {
         let d = store.data
         func say(_ t: String, _ c: [String]) -> [String] { c.isEmpty ? [t] : c.contains(where: Store.isPhoto) ? [Message(text: t, clip: c.first(where: Store.isPhoto)).words] : [] }
-        return d.asks.flatMap { say($0.text, $0.clips) + ($0.until == nil ? [] : [$0.after]) }
-            + (d.askDay == false ? [] : [dayWords(now)])
-            + d.received(now: now).prefix(5).flatMap { say($0.text, $0.clips) }
-            + d.calls.filter(\.on).flatMap { say($0.text, $0.clips) }
+        var out: [String] = []
+        for a in d.asks { out += say(a.text, a.clips); if a.until != nil { out.append(a.after) } }
+        if d.askDay != false { out.append(dayWords(now)) }
+        for c in d.received(now: now).prefix(5) { out += say(c.text, c.clips) }
+        for c in d.calls where c.on { out += say(c.text, c.clips) }
+        return out
     }
     func played(_ c: CallItem?) {
         let back = fromPast
