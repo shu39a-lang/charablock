@@ -137,7 +137,7 @@ struct Gift: View {
                 } else if let i = item == nil ? store.face : image {
                     Image(uiImage: i).resizable().scaledToFill()
                 } else {
-                    Face()
+                    Image("FaceA").resizable().scaledToFill()
                 }
             }
             .clipped()
@@ -203,7 +203,7 @@ struct PastView: View {
             Button { router.past(false) } label: { BigLabel(title: "もどる", icon: "chevron.left", fill: .phone, ink: .white, size: 28, height: 68) }
                 .accessibilityLabel("もどる")
                 .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 8)
-                .background(Color.wood.ignoresSafeArea(edges: .bottom))
+                .background(Color.wood.ignoresSafeArea(edges: [.bottom, .horizontal]))
         }
         .background(Color.wall.ignoresSafeArea())
         .buttonStyle(Press())

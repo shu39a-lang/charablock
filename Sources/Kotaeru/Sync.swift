@@ -7,7 +7,8 @@ import UIKit
 final class Sync: ObservableObject {
     static let shared = Sync()
     @Published private(set) var problem: String?
-    @Published private(set) var working = false
+    /// 画面には出さない。知らせると、通信のたびに開いているメニューが閉じてしまう
+    private(set) var working = false
     /// 招待を受けている途中・終わりの案内
     @Published var notice: String?
 
@@ -75,8 +76,8 @@ final class Sync: ObservableObject {
                 try await link.prepare()
                 try await pull(link)
                 try await push(link)
-                problem = nil
-            } catch { problem = say(error) }
+                if problem != nil { problem = nil }
+            } catch { let p = say(error); if p != problem { problem = p } }
         } while again
         working = false
         UIApplication.shared.endBackgroundTask(bg)
